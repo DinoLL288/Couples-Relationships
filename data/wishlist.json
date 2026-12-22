@@ -21,6 +21,17 @@
       "bought": true,
       "boughtBy": "Alex",
       "boughtAt": "2026-12-22T16:24:59.094Z"
+    },
+    {
+      "id": "d3ec5fd7-dfcd-45a0-a8e6-72be056e063f",
+      "name": "clinique lipgloss lwk 👀👀👀",
+      "link": "",
+      "price": null,
+      "addedBy": "Chloe",
+      "addedAt": "2026-12-22T16:25:13.710Z",
+      "bought": false,
+      "boughtBy": "",
+      "boughtAt": ""
     }
   ]
 }
