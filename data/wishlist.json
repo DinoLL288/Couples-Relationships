@@ -1,3 +1,15 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "15dbd537-758c-43c9-980f-05a2428b7d75",
+      "name": "MANSION",
+      "link": "",
+      "price": 100000000000,
+      "addedBy": "Chloe",
+      "addedAt": "2026-12-22T16:22:59.130Z",
+      "bought": false,
+      "boughtBy": "",
+      "boughtAt": ""
+    }
+  ]
 }
