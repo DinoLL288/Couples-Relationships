@@ -5,7 +5,10 @@
       "title": "I LOVE U",
       "body": "UR SO AMAZING ALEX I LOVE U",
       "date": "23/12/2026, 2:16:34 am",
-      "author": "Chloe"
+      "author": "Chloe",
+      "locked": true,
+      "lockedBy": "Alex",
+      "lockedAt": "23/12/2026, 12:06:31 am"
     }
   ]
 }
