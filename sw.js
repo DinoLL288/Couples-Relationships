@@ -47,7 +47,7 @@ var PRECACHE_ASSETS = [
   '/assets/js/journey.js',
   '/assets/js/secrets.js',
   '/assets/js/special-dates.js',
-  '/assets/js/gallery.js?v=11',
+  '/assets/js/gallery.js?v=12',
   '/assets/js/gallery-load.js?v=6',
   '/assets/js/photo-stickers.js?v=4',
   '/assets/js/google-photos.js?v=2',
