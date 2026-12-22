@@ -1015,6 +1015,8 @@ html body #special-date-reminder { bottom: calc(12px + env(safe-area-inset-botto
 }
 
 /* Settings: groups and controls */
+.page-settings [hidden] { display: none !important; }
+
 .page-settings .settings-group {
   width: 100%;
   display: grid;

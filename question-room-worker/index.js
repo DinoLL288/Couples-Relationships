@@ -669,9 +669,12 @@ export class QuestionNightRoom {
       const videos = await this.ctx.storage.get('youtubeVideos') || [];
       const video = videos.find(item => item.videoId === videoId);
       if (!video) return Response.json({ error: 'Video not found.' }, { status: 404 });
-      // A dev move only touches videos dev added. The move call carries
-      // no actor of its own, so the caller passes user/uploader 'dev'.
+      // A dev move only touches videos dev added. The caller must
+      // say who is moving (the Pages function passes the signed-in
+      // session user); a move with no actor is rejected rather than
+      // allowed through, so it can never fail open.
       const mover = body.user || body.uploader || '';
+      if (!isActor(mover)) return Response.json({ error: 'Choose a valid account.' }, { status: 400 });
       if (mover === 'dev' && video.uploader !== 'dev') return Response.json({ error: 'You can only move videos you added.' }, { status: 403 });
       const albums = Array.isArray(video.albums) && video.albums.length ? video.albums : [video.album || 'General'];
       video.albums = [...new Set([...albums, album])];
@@ -708,8 +711,18 @@ export class QuestionNightRoom {
           bathroom.events = bathroom.events.filter(event => event.user !== 'dev');
           n += before - bathroom.events.length;
         }
-        if (bathroom.stats?.allTime) delete bathroom.stats.allTime.dev;
-        if (bathroom.stats?.daily) for (const day of Object.values(bathroom.stats.daily)) delete day.dev;
+        // Stats are only kept if they are saved too: count every dev
+        // stat removed, or the deletions below would be lost when
+        // nothing else changed.
+        if (bathroom.stats?.allTime && Object.prototype.hasOwnProperty.call(bathroom.stats.allTime, 'dev')) {
+          delete bathroom.stats.allTime.dev;
+          n += 1;
+        }
+        if (bathroom.stats?.daily) {
+          for (const day of Object.values(bathroom.stats.daily)) {
+            if (day && Object.prototype.hasOwnProperty.call(day, 'dev')) { delete day.dev; n += 1; }
+          }
+        }
         countRemoved('bathroomData', n);
         if (n > 0) await this.ctx.storage.put('bathroomData', bathroom);
       }
@@ -793,6 +806,17 @@ export class QuestionNightRoom {
         data.googlePhotos = data.googlePhotos.filter(p => p.uploadedBy !== 'dev');
         countRemoved('galleryData.googlePhotos', before - data.googlePhotos.length);
         galleryChanged ||= data.googlePhotos.length !== before;
+      }
+      // Pending uploads reserved by dev (defensive: begin-upload only
+      // accepts Chloe/Alex, so dev should never have one — but a
+      // leftover reservation must not keep holding its bytes).
+      if (data.pendingUploads && typeof data.pendingUploads === 'object') {
+        let pendingRemoved = 0;
+        for (const [id, pending] of Object.entries(data.pendingUploads)) {
+          if (pending && pending.user === 'dev') { delete data.pendingUploads[id]; pendingRemoved += 1; }
+        }
+        countRemoved('galleryData.pendingUploads', pendingRemoved);
+        galleryChanged ||= pendingRemoved > 0;
       }
       if (galleryChanged) await this.ctx.storage.put('galleryData', data);
 
@@ -927,6 +951,10 @@ export class QuestionNightRoom {
     if (body.action === 'copy-to-album') {
       const photo = [...data.photos, ...(data.googlePhotos || [])].find(item => item.id === body.photoId);
       if (!photo || typeof body.album !== 'string' || !body.album.trim() || body.album.length > 80) return Response.json({ error: 'Photo or album not found.' }, { status: 404 });
+      // Albums live on the photo itself, so the test login may only
+      // add albums to photos it uploaded — never to Alex's or Chloe's.
+      if (!isActor(body.user)) return Response.json({ error: 'Choose a valid account.' }, { status: 400 });
+      if (body.user === 'dev' && photo.uploadedBy !== 'dev') return Response.json({ error: 'You can only change albums on photos you uploaded.' }, { status: 403 });
       if (!(photo.albums || []).includes(body.album.trim()) && [...new Set([...data.photos, ...(data.googlePhotos || [])].flatMap(item => item.albums || []))].length >= 100) return Response.json({ error: 'The gallery already has 100 albums.' }, { status: 413 });
       photo.albums = [...new Set([...(photo.albums || []), body.album.trim()])];
       await this.ctx.storage.put('galleryData', data);
@@ -1929,6 +1957,10 @@ export class QuestionNightRoom {
       if (data.customPrompts[index].author !== user) return Response.json({ error: 'Only the person who added a prompt can remove it.' }, { status: 403 });
       data.customPrompts.splice(index, 1);
     } else if (body.operation === 'request-prompt') {
+      // Requesting a prompt drives shared couple state (it clears the
+      // current prompt and creates a pending one for the other person
+      // to choose), so the test login may not do it.
+      if (user === 'dev') return Response.json({ error: 'Only Alex or Chloe can ask for a prompt.' }, { status: 403 });
       const mode = ['text', 'call', 'both'].includes(body.mode) ? body.mode : '';
       const type = body.promptType === 'dare' ? 'dare' : body.promptType === 'truth' ? 'truth' : '';
       if (!mode || !type) return Response.json({ error: 'Choose text, call, or both, then truth or dare.' }, { status: 400 });

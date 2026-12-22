@@ -58,8 +58,22 @@ async function sessionRequest(user) {
   const token = await issueSession(user, SECRET);
   return new Request('https://example.com/api/dev-clear', {
     method: 'POST',
-    headers: { cookie: `gallery_session=${token}` }
+    // The clear endpoint requires a same-origin request; without the
+    // header it is rejected before the session is even looked at.
+    headers: { cookie: `gallery_session=${token}`, origin: 'https://example.com' }
   });
+}
+
+function makeWhiteboard(strokes, version = 3, changes = 1) {
+  const updates = [];
+  return {
+    updates,
+    binding: {
+      prepare: sql => sql.trimStart().startsWith('SELECT')
+        ? { first: async () => ({ strokes: JSON.stringify(strokes), version }) }
+        : { bind: (...args) => ({ run: async () => { updates.push(args); return { meta: { changes } }; } }) }
+    }
+  };
 }
 
 function env(github, room, extra = {}) {
@@ -85,7 +99,9 @@ test('rejects signed-out callers with 401 and Alex/Chloe with 403', async () => 
   const github = makeGitHub({});
   await withFetch(github.fetchStub, async () => {
     const signedOut = await onRequestPost({
-      request: new Request('https://example.com/api/dev-clear', { method: 'POST' }),
+      request: new Request('https://example.com/api/dev-clear', {
+        method: 'POST', headers: { origin: 'https://example.com' }
+      }),
       env: env(github, room)
     });
     assert.equal(signedOut.status, 401);
@@ -136,7 +152,7 @@ test('removes dev records, leaves Alex/Chloe records, and commits only changed s
         { id: 'v1', videoId: 'dQw4w9WgXcQ', title: 'Dev’s video', addedBy: 'dev', watched: false },
         { id: 'v2', videoId: 'aaaaaaaaaaa', title: 'Chloe’s video', addedBy: 'Chloe', watched: false }
       ],
-      nowPlaying: { videoId: 'dQw4w9WgXcQ', state: 'playing', position: 0, updatedAt: '2026-12-01T00:00:00.000Z', updatedBy: 'dev' }
+      nowPlaying: { videoId: 'dQw4w9WgXcQ', state: 'playing', position: 0, updatedAt: '2026-12-01T00:00:00.000Z', updatedBy: 'Alex' }
     },
     'data/would-you-rather.json': { days: { '2026-12-22': { Alex: 'a', dev: 'b' } } },
     'data/plant.json': {
@@ -158,7 +174,9 @@ test('removes dev records, leaves Alex/Chloe records, and commits only changed s
     'data/notifications.json': { items: [
       { id: 'n1', kind: 'hug', from: 'Alex', to: 'Chloe', title: 'Hi', body: '', link: '', createdAt: '2026-12-01T00:00:00.000Z', read: false, readAt: null },
       { id: 'n2', kind: 'test', from: 'dev', to: 'dev', title: 'Self', body: '', link: '', createdAt: '2026-12-01T00:00:00.000Z', read: false, readAt: null },
-      { id: 'n3', kind: 'test', from: 'dev', to: 'Alex', title: 'To Alex', body: '', link: '', createdAt: '2026-12-01T00:00:00.000Z', read: false, readAt: null }
+      { id: 'n3', kind: 'test', from: 'dev', to: 'Alex', title: 'To Alex', body: '', link: '', createdAt: '2026-12-01T00:00:00.000Z', read: false, readAt: null },
+      // Sent TO dev by a partner: not dev's to send, so it stays.
+      { id: 'n4', kind: 'hug', from: 'Alex', to: 'dev', title: 'To Dev', body: '', link: '', createdAt: '2026-12-01T00:00:00.000Z', read: false, readAt: null }
     ] },
     'data/custom-moods.json': { moods: [
       { id: 'm1', emoji: '🤖', name: 'Testy', author: 'Alex', createdAt: '2026-12-01T00:00:00.000Z' },
@@ -225,11 +243,14 @@ test('removes dev records, leaves Alex/Chloe records, and commits only changed s
     assert.deepEqual(byPath['data/watch-queue.json'].queue.map(video => video.id), ['v2']);
     assert.equal(byPath['data/watch-queue.json'].nowPlaying, null);
     assert.deepEqual(byPath['data/would-you-rather.json'].days, { '2026-12-22': { Alex: 'a' } });
-    assert.equal(byPath['data/plant.json'].totalWaters, 3);
+    // Dev's waterings never counted toward the couple's total, so it
+    // stays at 5 even though two dev log entries were removed.
+    assert.equal(byPath['data/plant.json'].totalWaters, 5);
     assert.deepEqual(byPath['data/plant.json'].lastWatered, { Alex: '2026-12-22' });
     assert.equal(byPath['data/plant.json'].log.length, 1);
-    assert.equal(byPath['data/hugs.json'].totalHugs, 3);
-    assert.deepEqual(byPath['data/notifications.json'].items.map(item => item.id), ['n1']);
+    // Same for hugs: dev's hug never counted, so the total stays 4.
+    assert.equal(byPath['data/hugs.json'].totalHugs, 4);
+    assert.deepEqual(byPath['data/notifications.json'].items.map(item => item.id), ['n1', 'n4']);
     assert.deepEqual(byPath['data/daily-questions.json'].items[0].answers.map(a => a.by), ['Alex']);
     assert.deepEqual(byPath['data/calendar-events.json'].events['2026-12-25'].map(e => e.id), ['e1']);
     assert.deepEqual(byPath['data/heart.json'].jar.map(item => item.id), ['h1']);
@@ -253,7 +274,10 @@ test('a worker failure warns but still clears the GitHub stores', async () => {
     const res = await onRequestPost({ request: await sessionRequest('dev'), env: env(github, room) });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.ok, true);
+    // The worker failed, so the clear is a partial failure — it must
+    // say so, even though the GitHub stores did clear.
+    assert.equal(body.ok, false);
+    assert.equal(body.failed, 1);
     assert.deepEqual(body.removed, { 'bucket-list': 1 });
     assert.equal(body.worker.ok, false);
     assert.match(body.warnings.join(' '), /live room could not clear/);
@@ -274,5 +298,91 @@ test('a damaged store is left alone and warned about, the rest still clear', asy
     assert.deepEqual(body.removed, { 'bucket-list': 1 });
     assert.equal(github.puts.length, 1);
     assert.match(body.warnings.join(' '), /data\/notes\.json/);
+  });
+});
+
+test('a clear with no Origin header is rejected before the session is checked', async () => {
+  const room = makeRoom({ ok: true, removed: {} });
+  const github = makeGitHub({});
+  await withFetch(github.fetchStub, async () => {
+    const token = await issueSession('dev', SECRET);
+    const res = await onRequestPost({
+      request: new Request('https://example.com/api/dev-clear', {
+        method: 'POST', headers: { cookie: `gallery_session=${token}` }
+      }),
+      env: env(github, room)
+    });
+    assert.equal(res.status, 403);
+    assert.equal(room.calls.length, 0);
+    assert.equal(github.puts.length, 0);
+  });
+});
+
+test('cleaning keeps the other fields on a store', async () => {
+  const seeds = {
+    'data/bucket-list.json': {
+      items: [{ id: 'd', text: 'Dev’s item', addedBy: 'dev' }],
+      updatedAt: '2026-12-01T00:00:00.000Z'
+    },
+    'data/notes.json': {
+      notes: [{ id: 'n2', title: 'Dev’s', body: 'Test', author: 'dev' }],
+      meta: { owner: 'us' }
+    }
+  };
+  const room = makeRoom({ ok: true, removed: {} });
+  const github = makeGitHub(seeds);
+  await withFetch(github.fetchStub, async () => {
+    const res = await onRequestPost({ request: await sessionRequest('dev'), env: env(github, room) });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    const byPath = Object.fromEntries(github.puts.map(put => [put.path, put.saved]));
+    assert.deepEqual(byPath['data/bucket-list.json'].items, []);
+    assert.equal(byPath['data/bucket-list.json'].updatedAt, '2026-12-01T00:00:00.000Z');
+    assert.deepEqual(byPath['data/notes.json'].notes, []);
+    assert.deepEqual(byPath['data/notes.json'].meta, { owner: 'us' });
+  });
+});
+
+test('whiteboard strokes in D1 are filtered by author', async () => {
+  const strokes = [
+    { id: 's1', author: 'Alex', points: [] },
+    { id: 's2', author: 'dev', points: [] },
+    { id: 's3', author: 'Chloe', points: [] }
+  ];
+  const whiteboard = makeWhiteboard(strokes);
+  const room = makeRoom({ ok: true, removed: {} });
+  const github = makeGitHub({});
+  await withFetch(github.fetchStub, async () => {
+    const res = await onRequestPost({
+      request: await sessionRequest('dev'),
+      env: env(github, room, { WHITEBOARD_DB: whiteboard.binding })
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.removed.whiteboard, 1);
+    assert.equal(whiteboard.updates.length, 1);
+    const saved = JSON.parse(whiteboard.updates[0][0]);
+    assert.deepEqual(saved.map(stroke => stroke.id), ['s1', 's3']);
+    assert.doesNotMatch(body.warnings.join(' '), /Whiteboard strokes live in D1/);
+  });
+});
+
+test('a whiteboard that changed mid-clear warns and counts as a failure', async () => {
+  const whiteboard = makeWhiteboard([{ id: 's1', author: 'dev', points: [] }], 3, 0);
+  const room = makeRoom({ ok: true, removed: {} });
+  const github = makeGitHub({});
+  await withFetch(github.fetchStub, async () => {
+    const res = await onRequestPost({
+      request: await sessionRequest('dev'),
+      env: env(github, room, { WHITEBOARD_DB: whiteboard.binding })
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, false);
+    assert.equal(body.failed, 1);
+    assert.equal(body.removed.whiteboard, undefined);
+    assert.match(body.warnings.join(' '), /whiteboard changed while clearing/);
   });
 });

@@ -84,12 +84,14 @@ export function normalizeState(raw) {
 }
 
 // Record one hug. Returns a new state object; the caller saves it.
-// There is no limit: send as many hugs as you like.
+// There is no limit: send as many hugs as you like. totalHugs is the
+// couple's count: the test login's hugs are still recorded in the log,
+// but never grow the couple's total.
 export function applyHug(state, user, at) {
   const person = normalizePerson(user);
   const next = normalizeState(state);
   if (person === 'Unknown') return next;
-  next.totalHugs += 1;
+  if (person !== 'dev') next.totalHugs += 1;
   next.log = [...next.log, { by: person, at: at || new Date().toISOString() }]
     .slice(-MAX_LOG_ENTRIES);
   return next;

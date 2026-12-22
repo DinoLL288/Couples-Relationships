@@ -151,13 +151,35 @@ test('dev can register a Google photo and add a YouTube video', async () => {
   assert.equal(video.json.ok, true);
   assert.equal(video.json.video.uploader, 'dev');
   await internalPost(room, { action: 'add-youtube-video', video: { videoId: 'aBcDeFgHiJk', title: 'Alex video' }, uploader: 'Alex' });
-  // Dev can move their own video, but not Alex's.
+  // Dev can move their own video, but not Alex's — and a move with no
+  // actor at all fails instead of slipping past the guard.
+  const noActor = await internalPost(room, { action: 'move-youtube-video-to-album', videoId: 'dQw4w9WgXcQ', album: 'No actor' });
+  assert.equal(noActor.status, 400);
   const blocked = await internalPost(room, { action: 'move-youtube-video-to-album', videoId: 'aBcDeFgHiJk', album: 'Dev album', user: 'dev' });
   assert.equal(blocked.status, 403);
   const moved = await internalPost(room, { action: 'move-youtube-video-to-album', videoId: 'dQw4w9WgXcQ', album: 'Dev album', user: 'dev' });
   assert.equal(moved.status, 200);
   assert.deepEqual(storage.get('youtubeVideos').find(v => v.videoId === 'dQw4w9WgXcQ').albums, ['General', 'Dev album']);
   assert.deepEqual(storage.get('youtubeVideos').find(v => v.videoId === 'aBcDeFgHiJk').albums, ['General']);
+
+  // Albums live on the photo itself: dev can add one to its own
+  // photo, but not to Alex's, and never without an actor.
+  const alexPhoto = {
+    provider: 'google-photos', mediaItemId: 'AlexMedia1',
+    id: '22222222-2222-4222-8222-222222222222',
+    uploadedBy: 'Alex', size: 54321, albums: ['Family']
+  };
+  const alexRegistered = await internalPost(room, { action: 'register-google-photo', photo: alexPhoto });
+  assert.equal(alexRegistered.status, 200);
+  const noAlbumActor = await internalPost(room, { action: 'copy-to-album', photoId: '11111111-1111-4111-8111-111111111111', album: 'Dev album' });
+  assert.equal(noAlbumActor.status, 400);
+  const blockedCopy = await internalPost(room, { action: 'copy-to-album', photoId: '22222222-2222-4222-8222-222222222222', album: 'Dev album', user: 'dev' });
+  assert.equal(blockedCopy.status, 403);
+  const ownCopy = await internalPost(room, { action: 'copy-to-album', photoId: '11111111-1111-4111-8111-111111111111', album: 'Dev album', user: 'dev' });
+  assert.equal(ownCopy.status, 200);
+  const galleryAfterCopy = storage.get('galleryData');
+  assert.deepEqual(galleryAfterCopy.googlePhotos.find(p => p.id === '11111111-1111-4111-8111-111111111111').albums, ['Test', 'Dev album']);
+  assert.deepEqual(galleryAfterCopy.googlePhotos.find(p => p.id === '22222222-2222-4222-8222-222222222222').albums, ['Family']);
 });
 
 test('dev per-person actions: journal, love tasks, discoveries, preferences, bouncy balls, stickers', async () => {
@@ -241,6 +263,12 @@ test('dev cannot touch partner-only state', async () => {
   assert.equal(prompt.status, 200);
   assert.equal(prompt.json.data.customPrompts[0].author, 'dev');
   assert.equal(prompt.json.data.customPrompts[0].assignedTo, 'dev');
+  // But dev cannot drive a round: requesting a prompt would put
+  // Chloe down as chooser and wipe the current prompt.
+  const before = JSON.stringify(storage.get('truthDareData'));
+  const requested = await post(room, { action: 'truth-dare', operation: 'request-prompt', user: 'dev' });
+  assert.equal(requested.status, 403);
+  assert.equal(JSON.stringify(storage.get('truthDareData')), before);
   const truthView = await getView(room, 'truth-dare', 'dev');
   assert.equal(truthView.status, 200);
   assert.equal(truthView.json.customPrompts.length, 1);
@@ -337,7 +365,8 @@ test('clear-dev removes dev records and leaves Alex and Chloe untouched', async 
   assert.equal(cleared.json.ok, true);
   assert.deepEqual(cleared.json.removed, {
     moodData: 2,
-    bathroomData: 3,
+    // 1 status + 2 events + 1 all-time stat + 1 daily stat.
+    bathroomData: 5,
     playfulPoints: 1,
     stickerData: 3,
     waSticker: 1,

@@ -85,6 +85,18 @@ test('applyHug records a hug with no daily limit', () => {
   assert.equal(state.totalHugs, 0);
 });
 
+test('the test login’s hugs are logged but never grow the couple’s total', () => {
+  const state = defaultState();
+  const hugged = applyHug(state, 'dev', '2026-12-06T01:00:00.000Z');
+  assert.equal(hugged.totalHugs, 0);
+  assert.equal(hugged.log.length, 1);
+  assert.equal(hugged.log[0].by, 'dev');
+  // A partner hug after dev still counts.
+  const partner = applyHug(hugged, 'Alex', '2026-12-06T01:01:00.000Z');
+  assert.equal(partner.totalHugs, 1);
+  assert.equal(partner.log.length, 2);
+});
+
 test('normalizeState fills gaps and caps the log', () => {
   assert.deepEqual(normalizeState(null), { totalHugs: 0, log: [] });
   assert.equal(normalizeState({ totalHugs: 5 }).totalHugs, 5);

@@ -109,12 +109,15 @@ export function canWaterToday(state, user, today) {
 }
 
 // Record one watering. Returns a new state object; the caller saves it.
+// totalWaters is the couple's count: the test login's watering is still
+// recorded in the log and its own last-watered slot, but never grows
+// the couple's total.
 export function applyWater(state, user, today, at) {
   const person = normalizePerson(user);
   const next = normalizeState(state);
   if (person === 'Unknown') return next;
   if (!canWaterToday(next, person, today)) return next;
-  next.totalWaters += 1;
+  if (person !== 'dev') next.totalWaters += 1;
   next.lastWatered[person] = today;
   next.log = [...next.log, { by: person, at: at || new Date().toISOString() }]
     .slice(-MAX_LOG_ENTRIES);

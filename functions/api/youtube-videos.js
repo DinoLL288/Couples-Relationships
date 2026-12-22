@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
     const album = typeof body.album === 'string' ? body.album.trim() : '';
     if (!/^[A-Za-z0-9_-]{11}$/.test(videoId) || !isValidAlbum(album)) return json({ error: 'Choose a valid video and album.' }, 400);
     try {
-      const moved = await roomRequest(env, { action: 'move-youtube-video-to-album', videoId, album });
+      const moved = await roomRequest(env, { action: 'move-youtube-video-to-album', videoId, album, user: uploader });
       if (!moved.ok) return json({ error: 'Could not add that video to the album.' }, moved.status || 503);
       return json(await moved.json());
     } catch { return json({ error: 'Could not add that video to the album.' }, 503); }

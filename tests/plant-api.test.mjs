@@ -87,6 +87,21 @@ test('canWaterToday allows one water per person per day', () => {
   assert.equal(applyWater(state, 'Bob', '2026-12-01').totalWaters, 0);
 });
 
+test('the test login’s watering is logged but never grows the couple’s total', () => {
+  const state = defaultState('2026-12-01');
+  const watered = applyWater(state, 'dev', '2026-12-01', '2026-12-01T01:00:00.000Z');
+  assert.equal(watered.totalWaters, 0);
+  assert.equal(watered.lastWatered.dev, '2026-12-01');
+  assert.equal(watered.log.length, 1);
+  assert.equal(watered.log[0].by, 'dev');
+  // Dev still only waters once a day, like everyone else.
+  assert.equal(canWaterToday(watered, 'dev', '2026-12-01'), false);
+  // And a partner watering after dev still counts.
+  const partner = applyWater(watered, 'Alex', '2026-12-01', '2026-12-01T02:00:00.000Z');
+  assert.equal(partner.totalWaters, 1);
+  assert.equal(partner.log.length, 2);
+});
+
 test('isValidName needs a short non-empty name', () => {
   assert.equal(isValidName('Fernie'), true);
   assert.equal(isValidName(''), false);

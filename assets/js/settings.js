@@ -367,11 +367,16 @@
         const result = await postJson('/api/dev-clear', {}, 'Could not clear test data.');
         const removed = result.removed || {};
         const entries = Object.entries(removed);
-        const total = entries.reduce((sum, [, count]) => sum + count, 0);
+        const workerRemoved = result.worker && result.worker.removed ? Object.entries(result.worker.removed) : [];
+        // Both halves count: the GitHub stores and the live room. Saying
+        // "nothing to clear" while the live room just cleared things
+        // would contradict itself.
+        const total = entries.reduce((sum, [, count]) => sum + count, 0)
+          + workerRemoved.reduce((sum, [, count]) => sum + count, 0);
         const lines = [];
         if (total === 0) lines.push('Nothing of yours to clear.');
-        else lines.push(`Cleared ${total} thing${total === 1 ? '' : 's'}: ` + entries.map(([store, count]) => `${store} (${count})`).join(', ') + '.');
-        const workerRemoved = result.worker && result.worker.removed ? Object.entries(result.worker.removed) : [];
+        else if (entries.length) lines.push(`Cleared ${total} thing${total === 1 ? '' : 's'}: ` + entries.map(([store, count]) => `${store} (${count})`).join(', ') + '.');
+        else lines.push(`Cleared ${total} thing${total === 1 ? '' : 's'} from the live room.`);
         if (workerRemoved.length) lines.push('Live room: ' + workerRemoved.map(([key, count]) => `${key} (${count})`).join(', ') + '.');
         const warnings = Array.isArray(result.warnings) ? result.warnings : [];
         devClearStatus.textContent = lines.join(' ') + (warnings.length ? ' Notes: ' + warnings.join(' ') : '');

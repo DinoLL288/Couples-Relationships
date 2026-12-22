@@ -51,6 +51,17 @@ export function normalizeState(raw) {
   return state;
 }
 
+// Hugs the viewer should see in their own counts and lines: only the
+// couple's own hugs. The test login's hugs are real records in the
+// shared log, but they must never show up as the other person hugging
+// — the latest-hug line would otherwise say "Chloe hugged you" when
+// it was dev. For the test login itself, other is 'Unknown', so only
+// its own hugs show.
+export function visibleHugs(state, user, other) {
+  if (!state || !Array.isArray(state.log)) return [];
+  return state.log.filter(e => e.by === user || e.by === other);
+}
+
 // How many hugs were sent on a Perth date.
 export function hugsOnDay(state, day) {
   if (!state || !Array.isArray(state.log)) return 0;
@@ -181,10 +192,13 @@ if (typeof document !== 'undefined') {
     }
 
     function render(waiting) {
-      var mineToday = user === 'Unknown' ? 0 : hugsFromOnDay(state, user, today);
-      var theirsToday = other === 'Unknown' ? 0 : hugsFromOnDay(state, other, today);
-      var streak = hugStreak(state, today);
-      var last = lastHug(state);
+      // Counts and lines follow the couple's own hugs only, so the
+      // test login's hugs never show up here for Alex or Chloe.
+      var view = { totalHugs: state.totalHugs, log: visibleHugs(state, user, other) };
+      var mineToday = user === 'Unknown' ? 0 : hugsFromOnDay(view, user, today);
+      var theirsToday = other === 'Unknown' ? 0 : hugsFromOnDay(view, other, today);
+      var streak = hugStreak(view, today);
+      var last = lastHug(view);
 
       if (waiting && waiting.length > 0) {
         var latest = waiting[waiting.length - 1];
@@ -207,7 +221,7 @@ if (typeof document !== 'undefined') {
       }
       if (statsEl) {
         var total = state.totalHugs + (state.totalHugs === 1 ? ' hug' : ' hugs') + ' in total';
-        var todayLine = ' · ' + hugsOnDay(state, today) + ' today (you ' + mineToday + ' · ' + other + ' ' + theirsToday + ')';
+        var todayLine = ' · ' + hugsOnDay(view, today) + ' today (you ' + mineToday + ' · ' + other + ' ' + theirsToday + ')';
         var streakLine = streak > 0 ? ' · 🔥 ' + streak + '-day hug streak' : '';
         statsEl.textContent = total + todayLine + streakLine;
       }

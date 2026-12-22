@@ -75,6 +75,9 @@ export async function onRequestPost({ request, env }) {
       const entry = list.find(item => item.id === body.id);
       const guess = clean(body.guess, 300);
       if (!entry) return response({ error: 'Question not found' }, 404);
+      // A guess on a partner's quiz would land on the couple's quiz
+      // itself, so the test login may only guess on quizzes it made.
+      if (actor === 'dev' && entry.author !== 'dev') return response({ error: 'The test login can only guess on its own quizzes' }, 403);
       if (!['Chloe', 'Alex', 'dev'].includes(actor) || !guess) return response({ error: 'We need a guess before saving' }, 400);
       entry.guesses = entry.guesses || {};
       entry.guesses[actor] = guess;

@@ -11,6 +11,7 @@ import {
   lastHugFrom,
   hugStreak,
   waitingHugs,
+  visibleHugs,
   friendlyAgo
 } from '../assets/js/hugs.js';
 
@@ -114,6 +115,23 @@ test('waitingHugs only returns the other person’s hugs since last seen', () =>
   // No last-seen time: nothing is called waiting.
   assert.equal(waitingHugs(state, 'Alex', '').length, 0);
   assert.equal(waitingHugs(state, 'Alex', null).length, 0);
+});
+
+test('visibleHugs keeps only the viewer’s and their partner’s hugs', () => {
+  const state = {
+    totalHugs: 4,
+    // In log order, as the log is appended to.
+    log: [hug('Chloe', '2026-12-04'), hug('Alex', '2026-12-05'), hug('dev', '2026-12-06')]
+  };
+  // Alex sees his and Chloe's hugs, never dev's — so the latest-hug
+  // line can never say "Chloe hugged you" when it was dev. Without
+  // the filter the latest hug would be dev's.
+  assert.equal(lastHug(state).by, 'dev');
+  assert.deepEqual(visibleHugs(state, 'Alex', 'Chloe').map(entry => entry.by), ['Chloe', 'Alex']);
+  assert.equal(lastHug({ totalHugs: 4, log: visibleHugs(state, 'Alex', 'Chloe') }).by, 'Alex');
+  // Dev sees only its own hugs.
+  assert.deepEqual(visibleHugs(state, 'dev', 'Unknown').map(entry => entry.by), ['dev']);
+  assert.deepEqual(visibleHugs(null, 'Alex', 'Chloe'), []);
 });
 
 test('friendlyAgo describes how long ago a hug was', () => {

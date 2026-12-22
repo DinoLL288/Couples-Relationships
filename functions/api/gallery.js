@@ -304,7 +304,7 @@ export async function onRequestPost({ request, env }) {
 
   if (body.action === 'copy-to-album') {
     if (typeof body.photoId !== 'string' || !/^[a-f0-9-]{36}$/.test(body.photoId) || !isValidAlbum(body.album)) return json({ error: 'Choose a photo and a valid album.' }, 400);
-    const result = await roomRequest(env, { action: 'copy-to-album', photoId: body.photoId, album: body.album.trim() });
+    const result = await roomRequest(env, { action: 'copy-to-album', photoId: body.photoId, album: body.album.trim(), user });
     return result.ok ? json({ ok: true }) : json({ error: 'Could not add that photo to this album.' }, 404);
   }
 

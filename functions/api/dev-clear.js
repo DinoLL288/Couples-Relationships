@@ -13,10 +13,11 @@
 //   - Photos dev uploaded stay in the shared Google Photos library.
 //     The gallery index entry is removed, but the Photos Library API
 //     has no delete, so the photo itself stays in the library.
-//   - Whiteboard strokes live in D1, not in a GitHub file, so dev's
-//     strokes stay on the board until someone clears it.
+//   - Without the D1 binding (previews), whiteboard strokes cannot
+//     be filtered — dev's strokes stay on the board until someone
+//     clears it. With the binding, dev's strokes are removed too.
 
-import { getGalleryUser, json, roomRequest } from './_gallery-auth.js';
+import { getGalleryUser, json, roomRequest, sameOrigin } from './_gallery-auth.js';
 
 function githubHeaders(token) {
   const headers = {
@@ -47,37 +48,37 @@ function encodeContent(text) {
 function cleanBucketList(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return null;
   const kept = data.items.filter(item => item && item.addedBy !== 'dev');
-  return { data: { items: kept }, removed: data.items.length - kept.length };
+  return { data: { ...data, items: kept }, removed: data.items.length - kept.length };
 }
 
 function cleanNotes(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.notes)) return null;
   const kept = data.notes.filter(note => note && note.author !== 'dev');
-  return { data: { notes: kept }, removed: data.notes.length - kept.length };
+  return { data: { ...data, notes: kept }, removed: data.notes.length - kept.length };
 }
 
 function cleanJournal(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.entries)) return null;
   const kept = data.entries.filter(entry => entry && entry.author !== 'dev');
-  return { data: { entries: kept }, removed: data.entries.length - kept.length };
+  return { data: { ...data, entries: kept }, removed: data.entries.length - kept.length };
 }
 
 function cleanWishes(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return null;
   const kept = data.items.filter(item => item && item.addedBy !== 'dev');
-  return { data: { items: kept }, removed: data.items.length - kept.length };
+  return { data: { ...data, items: kept }, removed: data.items.length - kept.length };
 }
 
 function cleanWishlist(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return null;
   const kept = data.items.filter(item => item && item.addedBy !== 'dev');
-  return { data: { items: kept }, removed: data.items.length - kept.length };
+  return { data: { ...data, items: kept }, removed: data.items.length - kept.length };
 }
 
 function cleanOurSongs(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.songs)) return null;
   const kept = data.songs.filter(song => song && song.from !== 'dev');
-  return { data: { songs: kept }, removed: data.songs.length - kept.length };
+  return { data: { ...data, songs: kept }, removed: data.songs.length - kept.length };
 }
 
 function cleanWatchQueue(data) {
@@ -85,11 +86,14 @@ function cleanWatchQueue(data) {
   const kept = data.queue.filter(video => video && video.addedBy !== 'dev');
   let removed = data.queue.length - kept.length;
   let nowPlaying = data.nowPlaying || null;
-  if (nowPlaying && nowPlaying.updatedBy === 'dev') {
+  // Clear now-playing when the video it points at is gone — a partner
+  // may have been playing a dev-added video, and the video is removed
+  // even though the partner pressed play.
+  if (nowPlaying && (nowPlaying.updatedBy === 'dev' || !kept.some(video => video && video.videoId === nowPlaying.videoId))) {
     nowPlaying = null;
     removed += 1;
   }
-  return { data: { queue: kept, nowPlaying }, removed };
+  return { data: { ...data, queue: kept, nowPlaying }, removed };
 }
 
 function cleanWouldYouRather(data) {
@@ -105,7 +109,7 @@ function cleanWouldYouRather(data) {
     }
     if (Object.keys(kept).length > 0) days[date] = kept;
   }
-  return { data: { days }, removed };
+  return { data: { ...data, days }, removed };
 }
 
 function cleanPlant(data) {
@@ -116,28 +120,32 @@ function cleanPlant(data) {
   // The last-watered slot is part of the same watering record, not
   // a separate one, so it is cleaned up without adding to the count.
   delete lastWatered.dev;
-  const totalWaters = Math.max(0, (Number(data.totalWaters) || 0) - removed);
-  return { data: { ...data, log: kept, lastWatered, totalWaters }, removed };
+  // totalWaters is the couple's count — dev's waterings never added
+  // to it, so it is left exactly as it is.
+  return { data: { ...data, log: kept, lastWatered }, removed };
 }
 
 function cleanHugs(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.log)) return null;
   const kept = data.log.filter(entry => entry && entry.by !== 'dev');
   const removed = data.log.length - kept.length;
-  const totalHugs = Math.max(0, (Number(data.totalHugs) || 0) - removed);
-  return { data: { ...data, log: kept, totalHugs }, removed };
+  // totalHugs is the couple's count — dev's hugs never added to it,
+  // so it is left exactly as it is.
+  return { data: { ...data, log: kept }, removed };
 }
 
 function cleanNotifications(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return null;
-  const kept = data.items.filter(item => item && item.from !== 'dev' && item.to !== 'dev');
-  return { data: { items: kept }, removed: data.items.length - kept.length };
+  // Only notifications dev created go: ones a partner sent TO dev
+  // are the partner's words to the test login, and stay.
+  const kept = data.items.filter(item => item && item.from !== 'dev');
+  return { data: { ...data, items: kept }, removed: data.items.length - kept.length };
 }
 
 function cleanCustomMoods(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.moods)) return null;
   const kept = data.moods.filter(mood => mood && mood.author !== 'dev');
-  return { data: { moods: kept }, removed: data.moods.length - kept.length };
+  return { data: { ...data, moods: kept }, removed: data.moods.length - kept.length };
 }
 
 function cleanDailyQuestions(data) {
@@ -150,7 +158,7 @@ function cleanDailyQuestions(data) {
     removed += (Array.isArray(day.answers) ? day.answers.length : 0) - answers.length;
     if (answers.length > 0) items.push({ ...day, answers });
   }
-  return { data: { items }, removed };
+  return { data: { ...data, items }, removed };
 }
 
 function cleanCalendar(data) {
@@ -163,19 +171,19 @@ function cleanCalendar(data) {
     removed += list.length - kept.length;
     if (kept.length > 0) events[date] = kept;
   }
-  return { data: { events }, removed };
+  return { data: { ...data, events }, removed };
 }
 
 function cleanTimeline(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.moments)) return null;
   const kept = data.moments.filter(moment => moment && moment.author !== 'dev');
-  return { data: { moments: kept }, removed: data.moments.length - kept.length };
+  return { data: { ...data, moments: kept }, removed: data.moments.length - kept.length };
 }
 
 function cleanApart(data) {
   if (!data || typeof data !== 'object' || !Array.isArray(data.entries)) return null;
   const kept = data.entries.filter(entry => entry && entry.author !== 'dev');
-  return { data: { entries: kept }, removed: data.entries.length - kept.length };
+  return { data: { ...data, entries: kept }, removed: data.entries.length - kept.length };
 }
 
 const HEART_TYPES = ['jar', 'letters', 'traditions', 'wishes', 'places', 'songs', 'checkins', 'quizzes', 'futureNotes', 'insideJokes', 'bingo', 'hunts', 'recipes', 'shelf', 'awards', 'projects'];
@@ -263,19 +271,23 @@ async function saveStore(env, store, data, sha) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: 'Clear request rejected.' }, 403);
   const user = await getGalleryUser(request, env);
   if (!user) return json({ error: 'Please sign in first.' }, 401);
   if (user !== 'dev') return json({ error: 'Only the test login can clear test data.' }, 403);
 
   const removed = {};
   const warnings = [
-    'Photos dev uploaded are removed from the gallery index only — the photo itself stays in the shared Google Photos library, because the Photos Library API has no delete.',
-    'Whiteboard strokes live in D1, not in a GitHub file, so dev’s strokes stay on the board until someone clears it.'
+    'Photos dev uploaded are removed from the gallery index only — the photo itself stays in the shared Google Photos library, because the Photos Library API has no delete.'
   ];
+  // Every part that fails counts here, so ok is only true when the
+  // whole clear landed — a half-cleared result never claims success.
+  let failures = 0;
 
   // GitHub stores: filter dev out, commit back only what changed.
   if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) {
     warnings.push('GitHub saving is not configured, so the GitHub stores were not cleared.');
+    failures += 1;
   } else {
     for (const store of STORES) {
       let read;
@@ -283,12 +295,14 @@ export async function onRequestPost({ request, env }) {
         read = await readStore(env, store);
       } catch (e) {
         warnings.push(`Could not read ${store.path} — left alone (${e.message}).`);
+        failures += 1;
         continue;
       }
       if (read.data === null) continue;
       const cleaned = store.clean(read.data);
       if (!cleaned) {
         warnings.push(`${store.path} is not in the expected shape — left alone.`);
+        failures += 1;
         continue;
       }
       if (cleaned.removed === 0) continue;
@@ -297,8 +311,45 @@ export async function onRequestPost({ request, env }) {
         removed[store.key] = cleaned.removed;
       } catch (e) {
         warnings.push(`Could not save ${store.path} — dev records there were not cleared (${e.message}).`);
+        failures += 1;
       }
     }
+  }
+
+  // Whiteboard strokes live in D1 (one row, strokes as JSON), not in
+  // a GitHub file: drop dev's own strokes there too, version-guarded
+  // the same way the whiteboard itself saves. Without the binding
+  // (previews) there is no board to clear, so the strokes stay until
+  // someone clears the board.
+  if (env.WHITEBOARD_DB) {
+    try {
+      const db = env.WHITEBOARD_DB;
+      const row = await db.prepare('SELECT strokes, version FROM whiteboard WHERE id = 1').first().catch(() => null);
+      if (row) {
+        let strokes = [];
+        try { strokes = JSON.parse(row.strokes || '[]'); } catch { strokes = []; }
+        if (Array.isArray(strokes)) {
+          const kept = strokes.filter(stroke => stroke && stroke.author !== 'dev');
+          if (kept.length !== strokes.length) {
+            const res = await db.prepare(
+              'UPDATE whiteboard SET strokes = ?, version = version + 1 WHERE id = 1 AND version = ?'
+            ).bind(JSON.stringify(kept), Number(row.version) || 0).run();
+            const changed = res && res.meta ? res.meta.changes : 0;
+            if (changed) {
+              removed.whiteboard = strokes.length - kept.length;
+            } else {
+              warnings.push('The whiteboard changed while clearing — dev’s strokes there were not cleared.');
+              failures += 1;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      warnings.push(`The whiteboard could not be cleared — dev’s strokes there were not cleared (${e.message}).`);
+      failures += 1;
+    }
+  } else {
+    warnings.push('Whiteboard strokes live in D1, not in a GitHub file, so dev’s strokes stay on the board until someone clears it.');
   }
 
   // Durable Object state: moods, bathroom, gallery index, videos.
@@ -308,12 +359,14 @@ export async function onRequestPost({ request, env }) {
     worker = await response.json().catch(() => ({}));
     if (!response.ok || worker.ok === false) {
       warnings.push('The live room could not clear dev’s data — moods, bathroom check-ins, gallery entries and videos there were not cleared.');
+      failures += 1;
       worker = { ok: false, error: worker.error || `Worker returned ${response.status}` };
     }
   } catch (e) {
     warnings.push('The live room could not be reached — moods, bathroom check-ins, gallery entries and videos there were not cleared.');
+    failures += 1;
     worker = { ok: false, error: e.message };
   }
 
-  return json({ ok: true, removed, worker, warnings });
+  return json({ ok: failures === 0, failed: failures, removed, worker, warnings });
 }
