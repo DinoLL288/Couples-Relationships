@@ -6,25 +6,26 @@ import { fileURLToPath } from 'node:url';
 
 // Slice 14 — parity sweep and cutover prep: the audit, pinned as tests.
 // No new building in this slice: the only code changes are the two
-// version-hygiene tag fixes below (love.html together.js, would-you-rather
-// avatar.js) and the REBUILD.md/parity-sheet updates. Live behaviour
-// checks (round-trips, two devices, browser flows) stay open where the
-// parity sheet says so — this file pins what the sweep could prove from
-// the worktree and the preview audit (57/57 pages 200, 64/64 scripts
-// used, fixtures 128/128 + bathroom-edit 7/7). Know me quiz
-// (2026-12-19) added one page and one script: 58 pages, 65 scripts.
-// Our songs (2026-12-20) added one page and one script: 59 pages,
-// 66 scripts. Working on (2026-12-20, ported 2026-12-22) added one page
-// and one script: 60 pages, 67 scripts.
+// version-hygiene tag fixes below (would-you-rather avatar.js) and the
+// REBUILD.md/parity-sheet updates. Live behaviour checks (round-trips,
+// two devices, browser flows) stay open where the parity sheet says so —
+// this file pins what the sweep could prove from the worktree and the
+// preview audit (57/57 pages 200, 64/64 scripts used, fixtures 128/128 +
+// bathroom-edit 7/7). Know me quiz (2026-12-19) added one page and one
+// script: 58 pages, 65 scripts. Our songs (2026-12-20) added one page
+// and one script: 59 pages, 66 scripts. Working on (2026-12-20, ported
+// 2026-12-22) added one page and one script: 60 pages, 67 scripts.
+// love.html and original-heart.html were removed 2026-12-22 at Luke's
+// say-so: 58 pages, 67 scripts.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const list = (dir) => fs.readdirSync(path.join(root, dir));
 
-test('all 60 pages exist, one per route', () => {
+test('all 58 pages exist, one per route', () => {
   const pages = list('.').filter((f) => f.endsWith('.html')
     && f !== 'googledb8f094e7c8fd3fa.html').sort();
-  assert.equal(pages.length, 60, `expected 60 pages, found ${pages.length}: ${pages.join(', ')}`);
+  assert.equal(pages.length, 58, `expected 58 pages, found ${pages.length}: ${pages.join(', ')}`);
   for (const page of pages) {
     assert.ok(fs.existsSync(path.join(root, page)), `${page} is missing`);
   }
@@ -32,7 +33,7 @@ test('all 60 pages exist, one per route', () => {
 
 test('every content page mounts in the shell guard, except the documented ones', () => {
   const noGuard = ['vault.html', 'about.html', 'privacy.html', 'terms.html',
-    'login.html', 'offline.html', 'original-heart.html', 'more-games.html',
+    'login.html', 'offline.html', 'more-games.html',
     'videos.html'];
   const pages = list('.').filter((f) => f.endsWith('.html')
     && f !== 'googledb8f094e7c8fd3fa.html').sort();
@@ -87,13 +88,11 @@ test('every script on disk is used somewhere', () => {
 });
 
 test('version hygiene: no stale untagged loads of versioned shared scripts', () => {
-  // The audit found love.html loading together.js untagged while index
-  // loads ?v=3, and would-you-rather.html loading avatar.js untagged
-  // while 37 other pages load ?v=8 — both fixed in this slice, because
+  // The audit found would-you-rather.html loading avatar.js untagged
+  // while 37 other pages load ?v=8 — fixed in this slice, because
   // the untagged URL is a different cache key from the precached
-  // versioned one and could serve a stale file.
-  assert.ok(read('love.html').includes('assets/js/together.js?v=3'),
-    'love should load together.js?v=3');
+  // versioned one and could serve a stale file. (The love.html
+  // together.js case went away with that page's removal, 2026-12-22.)
   assert.ok(read('would-you-rather.html').includes('assets/js/avatar.js?v=8'),
     'would-you-rather should load avatar.js?v=8');
   const pages = list('.').filter((f) => f.endsWith('.html'));

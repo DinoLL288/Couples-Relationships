@@ -17,7 +17,6 @@ The site was rebuilt from the ground up in December 2026 — same features, clea
 - `assets/css/site-polish.css` - Shared layer that brings every inner page onto the same header, surfaces, buttons and form controls
 - `assets/css/motion.css`, `motion.js` - All animation for the site, in one place
 - `wishes.html` - Wish upon a star: a shared night sky of wishes, grantable so they turn gold
-- `love.html` - The heart (draws itself once, tap for a little more) + photo memory
 - `messages.html`, `gallery.html`, `timeline.html` - Notes we leave for each other, photos, and our timeline
 - `rules.html` - Shared rules & boundaries, saved to `data/rules.json` via `/api/rules`
 - `assets/js/avatar.js` - Shared top-right profile picture button that links to Settings

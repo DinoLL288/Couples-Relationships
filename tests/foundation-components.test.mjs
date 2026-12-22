@@ -18,12 +18,12 @@ const SHARED_CSS = ['theme.css', 'site-theme.css', 'site-polish.css', 'motion.cs
 // Pages with no shared stylesheet at all, and why that is fine:
 //   googledb*.html  Google Search Console verification file, not a page.
 //   more-games, videos  meta-refresh redirects to another page.
-//   original-heart, story  self-styled pages with their own inline <style>.
+//   story  self-styled page with its own inline <style>.
+//   (original-heart was in this list until the page was removed, 2026-12-22.)
 const NO_SHEET_PAGES = new Set([
   'googledb8f094e7c8fd3fa.html',
   'more-games.html',
   'videos.html',
-  'original-heart.html',
   'story.html',
 ]);
 

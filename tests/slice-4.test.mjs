@@ -150,23 +150,15 @@ test('secrets.html carries the IDs secrets.js needs', () => {
   assert.ok(html.includes('class="hotspot glimmer at-g1" style="display:none"'), 'glimmers must start hidden until the script reveals them');
 });
 
-test('original-heart.html keeps its screens and photo fallback', () => {
-  assertIds('original-heart.html', ['opening', 'heading', 'heart', 'revealButton', 'memory', 'memoryPhoto', 'photoFallback', 'backButton']);
-  const html = read('original-heart.html');
-  assert.ok(html.includes('photo.complete && photo.naturalWidth === 0'), 'original-heart lost its loaded-but-empty photo check');
-  assert.ok(html.includes('#photoFallback { padding: 45px 12px; }'), 'photoFallback lost its padding rule');
-  assert.ok(html.includes('id="photoFallback" hidden'), 'photoFallback must start hidden until the script reveals it');
-});
-
-test('none of the four rewritten pages reintroduces dark mode, themes or the reaction line', () => {
-  for (const page of ['journal.html', 'our-word.html', 'secrets.html', 'original-heart.html']) {
+test('none of the three rewritten pages reintroduces dark mode, themes or the reaction line', () => {
+  for (const page of ['journal.html', 'our-word.html', 'secrets.html']) {
     const html = read(page);
     assert.doesNotMatch(html, /dark-?mode|data-theme|theme-toggle|couple-theme/i, `${page} mentions dark mode or themes`);
     assert.doesNotMatch(html, /setPresence|shared-presence|reaction-line/i, `${page} mentions the removed presence/reaction line`);
   }
 });
 
-// ---------- Slice 4 pages, part 2: open-when, rules, messages, love ----------
+// ---------- Slice 4 pages, part 2: open-when, rules, messages ----------
 
 test('open-when.html carries the IDs its inline script needs', () => {
   assertIds('open-when.html', ['countBanner', 'envelopeGrid', 'alexNote', 'overlay', 'letterEmoji', 'letterTitle', 'letterBody', 'letterWritten', 'editArea', 'editText', 'editStatus', 'saveEditBtn', 'cancelEditBtn', 'editBtn', 'sealBtn']);
@@ -208,21 +200,8 @@ test('messages.html carries the IDs its inline notes script needs', () => {
   assert.ok(html.includes("'charlotte-avatar-'"), 'messages lost its avatar cache key');
 });
 
-test('love.html keeps its screens, heart and photo reel', () => {
-  assertIds('love.html', ['opening', 'heading', 'heart', 'heartSvg', 'heartFill', 'heartText', 'tapHint', 'revealButton', 'memory', 'reelWrap', 'reelBackdrop', 'reelPhoto', 'reelCount', 'reelCaption', 'reelEmpty', 'nextMemory', 'backButton']);
-  const html = read('love.html');
-  assert.ok(html.includes('assets/js/together.js'), 'love does not load together.js');
-  assert.ok(html.includes('assets/js/avatar.js?v=8'), 'love does not load avatar.js?v=8');
-  assert.ok(html.includes('assets/js/stickers-overlay.js?v=4'), 'love does not load stickers-overlay.js?v=4');
-  assert.ok(html.includes('/* ---------- The photo reel ---------- */'), 'love lost its photo reel section');
-  assert.ok(html.includes('class="screen memory hidden"'), 'the memory screen must start hidden until revealed');
-  assert.ok(html.includes('id="reelEmpty" hidden'), 'reelEmpty must start hidden until the gallery is empty');
-  assert.ok(html.includes("fetch('/api/gallery')"), 'love lost its gallery fetch');
-  assert.ok(html.includes('data-together'), 'love lost its together timer');
-});
-
-test('none of the four part 2 pages reintroduces dark mode, themes or the reaction line', () => {
-  for (const page of ['open-when.html', 'rules.html', 'messages.html', 'love.html']) {
+test('none of the three part 2 pages reintroduces dark mode, themes or the reaction line', () => {
+  for (const page of ['open-when.html', 'rules.html', 'messages.html']) {
     const html = read(page);
     assert.doesNotMatch(html, /dark-?mode|data-theme|theme-toggle|couple-theme/i, `${page} mentions dark mode or themes`);
     assert.doesNotMatch(html, /setPresence|shared-presence|reaction-line/i, `${page} mentions the removed presence/reaction line`);
