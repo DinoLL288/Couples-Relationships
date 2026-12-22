@@ -18,9 +18,9 @@
       "price": 100000000000,
       "addedBy": "Chloe",
       "addedAt": "2026-12-22T16:23:09.721Z",
-      "bought": false,
-      "boughtBy": "",
-      "boughtAt": ""
+      "bought": true,
+      "boughtBy": "Alex",
+      "boughtAt": "2026-12-22T16:24:59.094Z"
     }
   ]
 }
