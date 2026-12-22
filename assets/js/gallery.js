@@ -64,13 +64,14 @@ let googleCodeClient = null;
 
 const googlePhotosScopes = 'https://www.googleapis.com/auth/photoslibrary.appendonly https://www.googleapis.com/auth/photoslibrary.readonly.appcreateddata';
 
-// The scopes the shared server connection asks for when the account is
-// connected on the site: the Photos scopes above plus the YouTube
-// upload scopes, so the server-minted token can also upload videos.
-// Only the server code client (getGoogleCodeClient) uses these — the
-// browser fallback token client stays Photos-only, so existing
+// The scopes the shared server connection asks for when the account
+// is connected on the site: the Photos scopes only. They must match
+// what the OAuth consent screen lists, or Google refuses the connect
+// with invalid_scope. Video uploads are not part of this connection —
+// they use their own browser token client (gallery-videos.js). The
+// browser fallback token client below is Photos-only too, so existing
 // browser-only Photos tokens keep working.
-const googleServerScopes = `${googlePhotosScopes} https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly`;
+const googleServerScopes = googlePhotosScopes;
 
 // The Google account that holds our shared photos. Silent re-auth (prompt:
 // 'none') targets this account specifically, so it never silently signs
