@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fetchLibraryLists, markPhotosWithoutUrlsGone, splitVisibleFirst, resolveGooglePhotoUrls, buildUploadedPhotoEntries, photoDate, VISIBLE_FIRST_COUNT } from '../assets/js/gallery-load.js';
+import { fetchLibraryLists, markPhotosWithoutUrlsGone, splitVisibleFirst, resolveGooglePhotoUrls, buildUploadedPhotoEntries, photoDate, compareByPhotoDateDesc, photoGroupKey, VISIBLE_FIRST_COUNT } from '../assets/js/gallery-load.js';
 
 function fakeResponse(body, { ok = true, status = 200 } = {}) {
   return { ok, status, json: async () => body };
@@ -202,6 +202,34 @@ test('photoDate still falls back to the millisecond stamp in the file name', () 
   assert.equal(date?.toISOString(), new Date(1765092000000).toISOString());
   assert.equal(photoDate({ name: 'beach.jpg' }), null);
   assert.equal(photoDate({}), null);
+});
+
+test('re-sorting after taken times resolve moves an older-taken photo first', () => {
+  // At listing time only the upload times are known, so the newer upload
+  // sorts first — exactly the order the grid shows before resolve.
+  const photos = [
+    { name: 'new-upload.jpg', uploadedAt: '2026-12-07T10:00:00.000Z' },
+    { name: 'old-upload.jpg', uploadedAt: '2026-12-01T10:00:00.000Z' },
+  ];
+  photos.sort(compareByPhotoDateDesc);
+  assert.equal(photos[0].name, 'new-upload.jpg');
+  // Resolve lands: the newer upload was actually taken back in November.
+  photos[0].takenAt = '2026-11-24T10:00:00.000Z';
+  photos.sort(compareByPhotoDateDesc);
+  assert.equal(photos[0].name, 'old-upload.jpg');
+  assert.equal(photos[1].name, 'new-upload.jpg');
+});
+
+test('photoGroupKey groups by the month in Perth time, not device time', () => {
+  // 2026-11-30 16:30 UTC is already 2026-12-01 00:30 in Perth, so the
+  // photo groups under December — the month its tile date shows — even
+  // on a device whose own timezone still says November.
+  assert.equal(photoGroupKey({ takenAt: '2026-11-30T16:30:00.000Z' }), '2026-12');
+  assert.equal(photoGroupKey({ takenAt: '2026-11-30T15:30:00.000Z' }), '2026-11');
+  // A photo taken a minute earlier is still 30 November in Perth.
+  assert.equal(photoGroupKey({ takenAt: '2026-11-30T15:59:00.000Z' }), '2026-11');
+  assert.equal(photoGroupKey({ uploadedAt: '2026-12-07T10:00:00.000Z' }), '2026-12');
+  assert.equal(photoGroupKey({}), 'undated');
 });
 
 test('resolveGooglePhotoUrls picks up the taken time from Google Photos metadata', async () => {

@@ -77,9 +77,10 @@ export function markPhotosWithoutUrlsGone(photos) {
 
 // The real time a photo was taken, from its own metadata (Google Photos
 // mediaMetadata.creationTime), falling back to when it was uploaded,
-// then to the millisecond stamp some file names carry. Screenshots,
-// downloads and old photos without metadata have no taken time, so
-// they fall back to the upload time.
+// then to the millisecond stamp some file names carry. Google Photos
+// usually knows the taken time — including for many screenshots and
+// downloads — but not always, so a photo without a usable taken time
+// falls back to the upload time instead of showing no date at all.
 export function photoDate(photo) {
   if (photo?.takenAt && !Number.isNaN(Date.parse(photo.takenAt))) {
     return new Date(photo.takenAt);
@@ -89,6 +90,30 @@ export function photoDate(photo) {
   }
   const stamp = Number((photo?.name || '').match(/^(\d{13})-/)?.[1]);
   return stamp ? new Date(stamp) : null;
+}
+
+// Newest first by the time a photo was taken (see photoDate), so a list
+// sorted before Google Photos has resolved its taken times can be
+// re-sorted after they land and the order follows the taken time.
+export function compareByPhotoDateDesc(a, b) {
+  return (photoDate(b)?.getTime() || 0) - (photoDate(a)?.getTime() || 0);
+}
+
+// The month a photo belongs under, in Australia/Perth time — the same
+// clock the gallery's tile, lightbox and heading dates render in. A
+// photo taken near a month boundary (late on the 30th/31st UTC, already
+// the 1st in Perth) groups under the month its tile actually shows,
+// not the month the device's own timezone would put it in.
+const perthMonthFormat = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit',
+});
+
+export function photoGroupKey(photo) {
+  const date = photoDate(photo);
+  if (!date) return 'undated';
+  const year = perthMonthFormat.formatToParts(date).find(part => part.type === 'year')?.value;
+  const month = perthMonthFormat.formatToParts(date).find(part => part.type === 'month')?.value;
+  return year && month ? `${year}-${month}` : 'undated';
 }
 
 // ---------------------------------------------------------------------------

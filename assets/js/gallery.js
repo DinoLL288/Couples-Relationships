@@ -16,6 +16,8 @@ import {
   resolveGooglePhotoUrls,
   buildUploadedPhotoEntries,
   photoDate,
+  compareByPhotoDateDesc,
+  photoGroupKey,
 } from './gallery-load.js?v=7';
 
 
@@ -130,12 +132,7 @@ const albumName = name => (
     : name
 );
 
-const groupKey = photo => {
-  const date = photoDate(photo);
-  return date
-    ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-    : 'undated';
-};
+const groupKey = photo => photoGroupKey(photo);
 
 const groupLabel = key => (
   key === 'undated'
@@ -535,7 +532,7 @@ function renderAlbumFilters() {
 }
 
 function itemDate(item) {
-  return item.type === 'video' ? new Date(item.uploadedAt) : photoDate(item);
+  return photoDate(item);
 }
 
 function itemKey(item) {
@@ -563,8 +560,7 @@ function render() {
   const videoItems = videos
     .filter(video => viewMode !== 'photos' && matchesSearch(video, query) && (activeAlbum === 'all' || (video.albums || ['General']).includes(activeAlbum)))
     .map(video => ({ ...video, type: 'video' }));
-  visibleItems = [...photoItems, ...videoItems]
-    .sort((a, b) => (itemDate(b)?.getTime() || 0) - (itemDate(a)?.getTime() || 0));
+  visibleItems = [...photoItems, ...videoItems].sort(compareByPhotoDateDesc);
   visiblePhotos = visibleItems;
   document.getElementById('mediaCount').textContent = `${visibleItems.length} ${visibleItems.length === 1 ? 'memory' : 'memories'}${viewMode === 'videos' ? ' · videos' : viewMode === 'photos' ? ' · photos' : ''}`;
   if (!visibleItems.length) {
@@ -578,10 +574,7 @@ function render() {
   }
   const groups = new Map();
   visibleItems.forEach(item => {
-    const date = itemDate(item);
-    const key = date
-      ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-      : 'undated';
+    const key = groupKey(item);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
   });
@@ -599,10 +592,13 @@ function render() {
 }
 
 function renderAlbums(query) {
+  // Newest first by taken time, so the album cover is the latest memory
+  // even after Google Photos resolves taken times the listing did not
+  // carry yet.
   const media = [
     ...photos.filter(photo => !photo.gone).map(photo => ({ ...photo, type: 'photo' })),
     ...videos.map(video => ({ ...video, type: 'video' })),
-  ];
+  ].sort(compareByPhotoDateDesc);
   const albums = folders
     .filter(name => name !== 'Old Photos')
     .map(name => ({
@@ -850,7 +846,7 @@ async function loadLibrary() {
       document.getElementById('videoUploadStatus').textContent = videoResult.error || 'Our video shelf could not load.';
     }
     signedAt = Date.now();
-    photos.sort((a, b) => (photoDate(b)?.getTime() || 0) - (photoDate(a)?.getTime() || 0));
+    photos.sort(compareByPhotoDateDesc);
     // Show the library now. The B2 photos are already here, and the
     // Google Photos URLs resolve in the background: Google tiles render
     // as placeholders first and fill in when their URLs land
@@ -1143,7 +1139,7 @@ form.addEventListener('submit', async event => {
         height: item.mediaMetadata?.height,
         albums: selected,
       }));
-      photos.sort((a, b) => (photoDate(b)?.getTime() || 0) - (photoDate(a)?.getTime() || 0));
+      photos.sort(compareByPhotoDateDesc);
       render();
       updateStorageUsage();
     } else {

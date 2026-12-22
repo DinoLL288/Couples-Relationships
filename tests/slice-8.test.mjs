@@ -33,8 +33,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
 
 test('gallery page keeps its ids, script tags and APIs', () => {
   const html = read('gallery.html');
-  assert.ok(html.includes('<script type="module" src="assets/js/gallery.js?v=13"></script>'),
-    'gallery should load gallery.js?v=13 as a module');
+  assert.ok(html.includes('<script type="module" src="assets/js/gallery.js?v=14"></script>'),
+    'gallery should load gallery.js?v=14 as a module');
   assert.ok(html.includes('assets/js/avatar.js?v=8'), 'gallery should load avatar.js?v=8');
   assert.ok(html.includes('assets/js/dialog.js?v=2'), 'gallery should load dialog.js?v=2');
   assert.ok(html.includes('assets/js/stickers-overlay.js?v=4'), 'gallery should load stickers-overlay.js?v=4');
@@ -61,6 +61,29 @@ test('gallery page keeps its ids, script tags and APIs', () => {
   const cleared = html.indexOf('content:""', set + 1);
   assert.ok(set !== -1 && cleared !== -1 && set < cleared,
     'gallery hero decoration override order changed');
+});
+
+test('gallery re-renders after each Google Photos resolve wave', () => {
+  const js = read('assets/js/gallery.js');
+  // Taken times only arrive with the resolve batches, after the listing
+  // was already sorted and grouped by upload time — so each batch must
+  // be followed by a render, which re-sorts by taken time and re-groups.
+  const firstWave = js.indexOf('await resolveWave(first);');
+  const firstRender = js.indexOf('render();', firstWave);
+  const restWave = js.indexOf('await resolveWave(rest);', firstRender);
+  const restRender = js.indexOf('render();', restWave);
+  assert.ok(firstWave !== -1 && firstRender !== -1 && firstWave < firstRender,
+    'gallery.js should render after the first resolve wave');
+  assert.ok(restWave !== -1 && restRender !== -1 && restWave < restRender,
+    'gallery.js should render after the rest resolve wave');
+  // render() itself must sort and group by the taken time, not by
+  // whatever order the listing arrived in.
+  assert.ok(js.includes('.sort(compareByPhotoDateDesc)'),
+    'gallery.js should sort by taken time with the shared comparator');
+  assert.ok(js.includes('const key = groupKey(item);'),
+    'gallery.js should group by the shared month key in render()');
+  assert.ok(js.includes("const groupKey = photo => photoGroupKey(photo);"),
+    'gallery.js should group by the Perth month key');
 });
 
 test('gallery script imports the bumped helpers and talks to the same APIs', () => {
@@ -123,10 +146,10 @@ test('bumped Slice 8 scripts are wired in their pages', () => {
 
 test('service worker cache was bumped and precaches the new scripts', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"),
-    'service worker cache is v48 (precached gallery scripts changed)');
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v50'"),
+    'service worker cache is v49 (precached gallery scripts changed)');
   for (const entry of [
-    '/assets/js/gallery.js?v=13', '/assets/js/gallery-load.js?v=6',
+    '/assets/js/gallery.js?v=14', '/assets/js/gallery-load.js?v=7',
     '/assets/js/photo-stickers.js?v=4', '/assets/js/google-photos.js?v=2',
   ]) {
     assert.ok(sw.includes(`'${entry}'`), `precache is missing ${entry}`);
