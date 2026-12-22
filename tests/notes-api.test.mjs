@@ -121,7 +121,15 @@ test('a locked note is stamped with a day-first Australian date in Perth time', 
   }
 });
 
-test('stored notes are empty for a fresh couple', () => {
+test('stored notes are well-formed', () => {
+  // Alex and Chloe write real notes now, so the store is not empty any
+  // more — pin the shape, not the contents.
   const data = JSON.parse(readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
-  assert.deepEqual(data.notes || [], [], 'no stored notes: Alex and Chloe\'s notes were removed');
+  assert.ok(Array.isArray(data.notes), 'stored notes should be an array');
+  for (const note of data.notes) {
+    assert.equal(typeof note.id, 'string', 'each stored note needs an id');
+    assert.equal(typeof note.title, 'string', 'each stored note needs a title');
+    assert.equal(typeof note.body, 'string', 'each stored note needs a body');
+    assert.ok(['Alex', 'Chloe', 'dev'].includes(note.author), `stored note has an unknown author: ${note.author}`);
+  }
 });

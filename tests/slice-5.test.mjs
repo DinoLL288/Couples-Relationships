@@ -61,7 +61,7 @@ test('date-spinner.js still loads as a module', () => {
 
 test('the service worker cache stays at v42 — none of the three scripts is precached', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v50'"), 'service worker cache is v48');
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v51'"), 'service worker cache is v48');
   for (const name of ['wishlist.js', 'bucket-list.js', 'date-spinner.js']) {
     assert.ok(!sw.includes(name), `sw.js precaches ${name}, so a cache bump would be needed`);
   }
@@ -309,7 +309,7 @@ test('all five slice pages load the shell guard, the login redirect and the shar
     const html = read(page);
     assert.ok(html.includes('assets/js/site-shell-guard.js'), `${page} does not load the shell guard`);
     assert.ok(html.includes("localStorage.getItem('charlotte-user')"), `${page} lost its login redirect`);
-    assert.ok(html.includes('assets/css/site-bundle.css?v=6'), `${page} does not load site-bundle.css?v=6`);
+    assert.ok(html.includes('assets/css/site-bundle.css?v=7'), `${page} does not load site-bundle.css?v=7`);
   }
 });
 

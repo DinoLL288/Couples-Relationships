@@ -9,7 +9,7 @@
 // Cache version: bump CACHE_NAME whenever the precache list changes,
 // so every browser installs the new set instead of serving the old one.
 
-var CACHE_NAME = 'couples-v50';
+var CACHE_NAME = 'couples-v51';
 var OFFLINE_URL = '/offline.html';
 
 // Static assets to precache — keep in sync with what pages actually
@@ -26,7 +26,7 @@ var PRECACHE_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
-  '/assets/css/site-bundle.css?v=6',
+  '/assets/css/site-bundle.css?v=7',
   '/assets/images/alex-chloe-banner.jpg?v=1',
   '/assets/css/gallery-media.css',
   '/assets/css/surprises.css?v=2',

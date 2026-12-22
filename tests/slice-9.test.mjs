@@ -14,8 +14,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('vault page loads the shared bundle once and no other shared sheet', () => {
   const html = read('vault.html');
-  assert.equal((html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
-    'vault should load site-bundle.css?v=6 exactly once');
+  assert.equal((html.match(/site-bundle\.css\?v=7/g) || []).length, 1,
+    'vault should load site-bundle.css?v=7 exactly once');
   assert.ok(!html.includes('assets/css/theme.css'), 'vault should not load theme.css');
   assert.ok(!html.includes('assets/css/site-polish.css'), 'vault should not load site-polish.css directly');
   assert.ok(!html.includes('assets/css/motion.css'), 'vault should not load motion.css directly');
@@ -96,7 +96,7 @@ test('gallery-videos script keeps its upload contract', () => {
 
 test('service worker cache was bumped and precaches the new scripts', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v50'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v51'"),
     'service worker cache is v48 (precached vault and video scripts changed)');
   assert.ok(sw.includes("'/assets/js/vault.js?v=1'"), 'precache should carry vault.js?v=1');
   assert.ok(sw.includes("'/assets/js/gallery-videos.js?v=1'"), 'precache should carry gallery-videos.js?v=1');
