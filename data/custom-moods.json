@@ -1,3 +1,11 @@
 {
-  "moods": []
+  "moods": [
+    {
+      "id": "c85e6f84-b612-4206-a9bd-4a93e4f6a778",
+      "emoji": "🥳",
+      "name": "wa",
+      "author": "Chloe",
+      "createdAt": "2026-12-22T15:54:00.338Z"
+    }
+  ]
 }
