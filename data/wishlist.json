@@ -10,6 +10,17 @@
       "bought": false,
       "boughtBy": "",
       "boughtAt": ""
+    },
+    {
+      "id": "b09faa4b-6985-4f63-85c1-9d7c1bef4727",
+      "name": "LAMBO",
+      "link": "",
+      "price": 100000000000,
+      "addedBy": "Chloe",
+      "addedAt": "2026-12-22T16:23:09.721Z",
+      "bought": false,
+      "boughtBy": "",
+      "boughtAt": ""
     }
   ]
 }
