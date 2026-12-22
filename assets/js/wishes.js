@@ -196,7 +196,7 @@ if (typeof document !== 'undefined' && typeof fetch !== 'undefined') {
       const item = items.find(v => v && v.id === id);
       if (!item) return;
       try {
-        await post({ action: 'ungrant', id });
+        await post({ action: 'ungrant', id, by: user });
         addStatus.textContent = 'Wish is waiting again.';
       } catch (e) {
         addStatus.textContent = e.message || 'Could not update it';
@@ -214,7 +214,7 @@ if (typeof document !== 'undefined' && typeof fetch !== 'undefined') {
       });
       if (!confirmed) return;
       try {
-        await post({ action: 'remove', id });
+        await post({ action: 'remove', id, by: user });
         if (selectedId === id) selectedId = null;
         addStatus.textContent = 'Wish removed from the sky.';
       } catch (e) {

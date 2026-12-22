@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Shared whiteboard — one board Alex and Chloe both draw on.
 // Strokes live in Cloudflare D1 (table `whiteboard`, binding
 // WHITEBOARD_DB) — one row for the whole board, version-checked so
@@ -55,7 +57,7 @@ function newId() {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/whiteboard.json';
@@ -371,13 +373,18 @@ export async function onRequestPost(context) {
     }
 
     const action = body.action || '';
-    const user = normalizePerson(body.user);
+    const user = await resolveActor(request, env, body.user);
 
     // Validate before the retry loop: a bad request is not a clash
     // and must not be retried. For 'add' the stroke is normalised
     // once, so a retry saves the exact same stroke, not a copy.
     if (action !== 'add' && action !== 'undo' && action !== 'clear') {
       return jsonResponse({ error: 'Unknown action', received: action }, 400);
+    }
+    // Clearing wipes the board for both of them, so the test login
+    // may draw and undo its own strokes but may not clear.
+    if (action === 'clear' && user === 'dev') {
+      return jsonResponse({ error: 'The test login cannot clear the board' }, 403);
     }
     let stroke = null;
     if (action === 'add') {

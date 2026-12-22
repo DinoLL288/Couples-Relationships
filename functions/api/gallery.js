@@ -337,7 +337,7 @@ export async function onRequestPost({ request, env }) {
     const b2 = client(env);
     const verified = [];
     for (const photo of body.photos) {
-        if (!photo || typeof photo.id !== 'string' || !/^legacy-[a-f0-9]{64}$/.test(photo.id) || typeof photo.objectKey !== 'string' || !/^photos\/legacy\/[a-f0-9]{64}$/.test(photo.objectKey) || typeof photo.thumbnailObjectKey !== 'string' || !/^photos\/thumbnails\/[a-f0-9]{64}\.webp$/.test(photo.thumbnailObjectKey) || !isValidAlbum(photo.album) || !Number.isSafeInteger(photo.size) || !Number.isSafeInteger(photo.thumbnailSize) || !TYPES[photo.contentType] || !['Chloe', 'Alex', 'Unknown'].includes(photo.uploadedBy)) return json({ error: 'Invalid migration record.' }, 400);
+        if (!photo || typeof photo.id !== 'string' || !/^legacy-[a-f0-9]{64}$/.test(photo.id) || typeof photo.objectKey !== 'string' || !/^photos\/legacy\/[a-f0-9]{64}$/.test(photo.objectKey) || typeof photo.thumbnailObjectKey !== 'string' || !/^photos\/thumbnails\/[a-f0-9]{64}\.webp$/.test(photo.thumbnailObjectKey) || !isValidAlbum(photo.album) || !Number.isSafeInteger(photo.size) || !Number.isSafeInteger(photo.thumbnailSize) || !TYPES[photo.contentType] || !['Chloe', 'Alex', 'dev', 'Unknown'].includes(photo.uploadedBy)) return json({ error: 'Invalid migration record.' }, 400);
       verified.push(photo);
     }
     const seeded = await roomRequest(env, { action: 'seed-migration', photos: verified });

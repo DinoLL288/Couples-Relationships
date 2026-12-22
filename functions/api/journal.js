@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Shared journal — a short dated diary Alex and Chloe both write in.
 // Stored in data/journal.json on GitHub, the same way the calendar and
 // the watch queue are stored (see functions/api/calendar.js and
@@ -50,10 +52,6 @@ function newId() {
   return crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/journal.json';
@@ -175,7 +173,7 @@ export async function onRequestPost(context) {
         return jsonResponse({ error: 'Write something first' }, 400);
       }
       const title = String(entry.title || '').trim();
-      const author = normalizePerson(body.user || body.author || entry.author);
+      const author = await resolveActor(request, env, body.user || body.author || entry.author);
       const createdAt = new Date().toISOString();
       const newEntry = {
         id: newId(),
@@ -191,7 +189,9 @@ export async function onRequestPost(context) {
       message = `Add journal entry by ${author}${title ? `: ${title}` : ''}`;
       result = { id: newEntry.id, entry: newEntry };
     } else if (action === 'delete') {
-      const user = normalizePerson(body.user);
+      // Only the person who wrote an entry may delete it — dev can
+      // only delete entries it wrote, never Alex's or Chloe's.
+      const user = await resolveActor(request, env, body.user);
       const index = store.entries.findIndex(e => e && e.id === body.id);
       if (index === -1) {
         return jsonResponse({ error: 'Entry not found' }, 404);

@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Wishlist — a shared list of things Alex and Chloe want, or
 // want to buy each other. Each item has a name, an optional link and
 // an optional price, and can be marked bought. Stored in
@@ -64,10 +66,6 @@ export function parsePrice(input) {
 export function formatPrice(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   return value % 1 === 0 ? `$${value}` : `$${value.toFixed(2)}`;
-}
-
-function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
 }
 
 // A link is only stored when it is a real http(s) URL; anything else
@@ -186,7 +184,7 @@ export async function onRequestPost(context) {
         name,
         link: normalizeLink(body.link),
         price: parsePrice(body.price),
-        addedBy: normalizePerson(body.addedBy),
+        addedBy: await resolveActor(request, env, body.addedBy),
         addedAt: new Date().toISOString(),
         bought: false,
         boughtBy: '',
@@ -198,9 +196,13 @@ export async function onRequestPost(context) {
     } else if (action === 'bought') {
       const item = store.items.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Item not found' }, 404);
+      const actor = await resolveActor(request, env, body.boughtBy);
+      if (actor === 'dev' && item.addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only mark its own items bought' }, 403);
+      }
       item.bought = body.bought === true;
       if (item.bought) {
-        item.boughtBy = normalizePerson(body.boughtBy);
+        item.boughtBy = actor;
         item.boughtAt = new Date().toISOString();
       } else {
         item.boughtBy = '';
@@ -211,6 +213,10 @@ export async function onRequestPost(context) {
     } else if (action === 'remove') {
       const index = store.items.findIndex(v => v && v.id === body.id);
       if (index === -1) return jsonResponse({ error: 'Item not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && store.items[index].addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only remove its own items' }, 403);
+      }
       const removed = store.items.splice(index, 1)[0];
       message = `Remove from wishlist: ${removed.name}`;
       result = { id: removed.id };

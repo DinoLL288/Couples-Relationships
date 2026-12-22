@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Wish upon a star — wishes Alex and Chloe make for each other.
 // Stored in data/wishes.json on GitHub, the same way the bucket list
 // is stored (see functions/api/bucket-list.js). Each wish becomes a
@@ -47,7 +49,7 @@ function newId() {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 // Keep wishes tidy: text is required, trimmed, and capped so one long
@@ -197,7 +199,7 @@ export async function onRequestPost(context) {
       const item = {
         id,
         text,
-        addedBy: normalizePerson(body.addedBy),
+        addedBy: await resolveActor(request, env, body.addedBy),
         addedAt: new Date().toISOString(),
         x: pos.x,
         y: pos.y,
@@ -211,14 +213,22 @@ export async function onRequestPost(context) {
     } else if (action === 'grant') {
       const item = store.items.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Wish not found' }, 404);
+      const actor = await resolveActor(request, env, body.grantedBy);
+      if (actor === 'dev' && item.addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only grant its own wishes' }, 403);
+      }
       item.granted = true;
       item.grantedAt = new Date().toISOString();
-      item.grantedBy = normalizePerson(body.grantedBy);
+      item.grantedBy = actor;
       message = `Wish granted: ${item.text}`;
       result = { id: item.id, granted: true, grantedAt: item.grantedAt, grantedBy: item.grantedBy };
     } else if (action === 'ungrant') {
       const item = store.items.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Wish not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && item.addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only ungrant its own wishes' }, 403);
+      }
       item.granted = false;
       item.grantedAt = null;
       item.grantedBy = 'Unknown';
@@ -227,6 +237,10 @@ export async function onRequestPost(context) {
     } else if (action === 'remove') {
       const index = store.items.findIndex(v => v && v.id === body.id);
       if (index === -1) return jsonResponse({ error: 'Wish not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && store.items[index].addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only remove its own wishes' }, 403);
+      }
       const removed = store.items.splice(index, 1)[0];
       message = `Remove wish: ${removed.text}`;
       result = { id: removed.id };

@@ -1,4 +1,6 @@
-const NOTE_AUTHORS = ['Chloe', 'Alex'];
+import { resolveActor } from './_gallery-auth.js';
+
+const NOTE_AUTHORS = ['Chloe', 'Alex', 'dev'];
 
 async function getNotes(env) {
   const repo = env.GITHUB_REPO;
@@ -122,13 +124,22 @@ export async function onRequestPost(context) {
       }
 
       const target = notes[index];
+      const actor = await resolveActor(request, env, currentUser);
+      // The test login may only delete its own notes — never Alex's
+      // or Chloe's, and never one without a saved author either.
+      if (actor === 'dev' && target.author !== 'dev') {
+        return new Response(JSON.stringify({ error: 'The test login can only delete its own notes' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' }
+        });
+      }
       if (target.locked) {
         return new Response(JSON.stringify({ error: 'This note is protected and cannot be deleted' }), {
           status: 403,
           headers: { 'content-type': 'application/json' }
         });
       }
-      if (!isUnknownAuthor(target) && target.author !== currentUser) {
+      if (!isUnknownAuthor(target) && target.author !== actor) {
         return new Response(JSON.stringify({ error: 'We can only delete notes we wrote or notes without a saved author' }), {
           status: 403,
           headers: { 'content-type': 'application/json' }
@@ -161,7 +172,15 @@ export async function onRequestPost(context) {
         });
       }
 
-      if (!isUnknownAuthor(target) && target.author !== currentUser) {
+      const actor = await resolveActor(request, env, currentUser);
+      if (actor === 'dev' && target.author !== 'dev') {
+        return new Response(JSON.stringify({ error: 'The test login can only edit its own notes' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' }
+        });
+      }
+
+      if (!isUnknownAuthor(target) && target.author !== actor) {
         return new Response(JSON.stringify({ error: 'We can only edit notes we wrote or notes without a saved author' }), {
           status: 403,
           headers: { 'content-type': 'application/json' }
@@ -208,8 +227,17 @@ export async function onRequestPost(context) {
         });
       }
 
+      const actor = await resolveActor(request, env, currentUser);
+      // The test login may only protect or unprotect its own notes.
+      if (actor === 'dev' && target.author !== 'dev') {
+        return new Response(JSON.stringify({ error: 'The test login can only protect its own notes' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' }
+        });
+      }
+
       if (body.action === 'lock') {
-        if (!isUnknownAuthor(target) && target.author === currentUser) {
+        if (!isUnknownAuthor(target) && target.author === actor) {
           return new Response(JSON.stringify({ error: 'Only the other person can protect this note' }), {
             status: 403,
             headers: { 'content-type': 'application/json' }
@@ -223,7 +251,7 @@ export async function onRequestPost(context) {
         }
 
         target.locked = true;
-        target.lockedBy = currentUser || 'Unknown';
+        target.lockedBy = actor || 'Unknown';
         // Day-first Australian dates in Perth time — see the edit stamp above.
         target.lockedAt = new Date().toLocaleString('en-AU', { timeZone: 'Australia/Perth' });
       } else {
@@ -233,7 +261,7 @@ export async function onRequestPost(context) {
             headers: { 'content-type': 'application/json' }
           });
         }
-        if (target.lockedBy !== currentUser) {
+        if (target.lockedBy !== actor) {
           return new Response(JSON.stringify({ error: 'Only the person who protected this note can unlock it' }), {
             status: 403,
             headers: { 'content-type': 'application/json' }
@@ -264,9 +292,9 @@ export async function onRequestPost(context) {
         headers: { 'content-type': 'application/json' }
       });
     }
-    const author = typeof note.author === 'string' ? note.author.trim() : '';
+    const author = await resolveActor(request, env, note.author);
     if (!NOTE_AUTHORS.includes(author)) {
-      return new Response(JSON.stringify({ error: 'Note author must be Chloe or Alex' }), {
+      return new Response(JSON.stringify({ error: 'Note author must be Chloe, Alex or dev' }), {
         status: 400,
         headers: { 'content-type': 'application/json' }
       });

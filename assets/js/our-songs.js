@@ -9,7 +9,7 @@ export const MAX_ARTIST = 120;
 export const MAX_NOTE = 200;
 
 export function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 // Slice by code point, so an emoji at the limit is dropped whole

@@ -1,8 +1,12 @@
 import { cookieHeader, issueSession, json, readJsonLimited, roomRequest, sameOrigin } from '../_gallery-auth.js';
 
 // 'dev' is Luke's own test login (password from DEV_LOGIN_PASSWORD).
-// It can sign in and look around; partner-only actions still require
-// Alex or Chloe, because the site's data is keyed to the two of them.
+// It can sign in and act on the site like a third person, but only
+// ever on its own records — dev's items are attributed to 'dev', and
+// dev cannot edit, delete or toggle anything Alex or Chloe made.
+// Partner-only actions (know-me-quiz, open-when, kiss-permission,
+// the vault, google-auth and shared-accounts) still require Alex
+// or Chloe.
 const VALID_USERS = ['Alex', 'Chloe', 'dev'];
 
 async function sameSecret(left, right) {

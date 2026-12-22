@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 const TYPES = new Set(['jar', 'letters', 'traditions', 'wishes', 'places', 'songs', 'checkins', 'quizzes', 'futureNotes', 'insideJokes', 'bingo', 'hunts', 'recipes', 'shelf', 'awards', 'projects']);
 const LIMITS = { jar: 300, letters: 1500, traditions: 500, wishes: 500, places: 700, songs: 500, checkins: 700, quizzes: 700, futureNotes: 1500, insideJokes: 700, bingo: 150, hunts: 700, recipes: 1500, shelf: 700, awards: 500, projects: 1000 };
 
@@ -64,28 +66,35 @@ export async function onRequestPost({ request, env }) {
     if (!TYPES.has(type)) return response({ error: 'Unknown keepsake type' }, 400);
     const { data, sha } = await read(env);
     const list = Array.isArray(data[type]) ? data[type] : [];
+    // Who is acting: the signed-in session user when there is one,
+    // otherwise the name the caller sent. The test login may only
+    // touch keepsakes it added itself.
+    const actor = await resolveActor(request, env, body.author);
+    const devBlocked = entry => actor === 'dev' && entry.author !== 'dev';
     if (body.action === 'guess' && type === 'quizzes') {
       const entry = list.find(item => item.id === body.id);
-      const author = clean(body.author, 40);
       const guess = clean(body.guess, 300);
       if (!entry) return response({ error: 'Question not found' }, 404);
-      if (!['Chloe', 'Alex'].includes(author) || !guess) return response({ error: 'We need a guess before saving' }, 400);
+      if (!['Chloe', 'Alex', 'dev'].includes(actor) || !guess) return response({ error: 'We need a guess before saving' }, 400);
       entry.guesses = entry.guesses || {};
-      entry.guesses[author] = guess;
+      entry.guesses[actor] = guess;
     } else if (body.action === 'delete') {
+      const target = list.find(entry => entry.id === body.id);
+      if (!target) return response({ error: 'That keepsake is already gone' }, 404);
+      if (devBlocked(target)) return response({ error: 'The test login can only remove its own keepsakes' }, 403);
       const next = list.filter(entry => entry.id !== body.id);
-      if (next.length === list.length) return response({ error: 'That keepsake is already gone' }, 404);
       data[type] = next;
     } else if (body.action === 'update' && ['wishes', 'bingo', 'hunts', 'projects'].includes(type)) {
       const entry = list.find(item => item.id === body.id);
       if (!entry) return response({ error: 'Item not found' }, 404);
+      if (devBlocked(entry)) return response({ error: 'The test login can only change its own keepsakes' }, 403);
       if (type === 'wishes' || type === 'bingo') entry.done = Boolean(body.done);
       if (type === 'hunts') entry.revealed = Math.min(entry.clues.length, Math.max(0, Number(body.revealed) || 0));
       if (type === 'projects') entry.progress = Math.min(100, Math.max(0, Number(body.progress) || 0));
     } else if (body.action === 'add') {
       if (list.length >= 500) return response({ error: 'This collection is full' }, 400);
       const fields = body.item && typeof body.item === 'object' ? body.item : {};
-      const item = { id: crypto.randomUUID(), author: clean(fields.author, 40), createdAt: new Date().toISOString() };
+      const item = { id: crypto.randomUUID(), author: actor !== 'Unknown' ? actor : clean(fields.author, 40), createdAt: new Date().toISOString() };
       for (const key of ['title', 'body', 'occasion', 'rhythm', 'place', 'date', 'url', 'artist', 'feeling', 'question', 'answer', 'category', 'month']) item[key] = clean(fields[key], LIMITS[type] || 500);
       if (type === 'hunts') item.clues = Array.isArray(fields.clues) ? fields.clues.map(clue => clean(clue, 300)).filter(Boolean).slice(0, 20) : [];
       if (type === 'recipes') item.ingredients = clean(fields.ingredients, 1000);

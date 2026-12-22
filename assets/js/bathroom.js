@@ -2,8 +2,10 @@
 // and the break history, kept live over the question-room socket.
 (function () {
   // Who is signed in, the two people tracked, and the loaded data.
+  // The test login gets its own card too, so dev can check in and
+  // out like anyone else — Alex and Chloe only ever see each other.
   const user = localStorage.getItem('charlotte-user') || '';
-  const names = ['Chloe', 'Alex'];
+  const names = user === 'dev' ? ['Chloe', 'Alex', 'dev'] : ['Chloe', 'Alex'];
   const data = { status: {}, events: [], stats: { allTime: {}, daily: {}, baselineLimited: true } };
   // Which history break is showing its fix-the-times form, if any.
   let editingKey = null;

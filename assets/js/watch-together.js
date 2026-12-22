@@ -308,7 +308,7 @@ if (typeof document !== 'undefined' && typeof fetch !== 'undefined') {
         const item = queue.find(v => v.id === watchBtn.dataset.toggleWatched);
         if (!item) return;
         try {
-          const json = await api('POST', { action: 'watch', id: item.id, watched: !item.watched });
+          const json = await api('POST', { action: 'watch', id: item.id, watched: !item.watched, by: user });
           queue = json.queue || queue;
           renderQueue();
         } catch (err) { if (addStatus) addStatus.textContent = err.message; }
@@ -320,7 +320,7 @@ if (typeof document !== 'undefined' && typeof fetch !== 'undefined') {
           { title: 'Remove from the queue?', confirmText: 'Remove it', cancelText: 'Keep it', danger: true });
         if (!confirmed) return;
         try {
-          const json = await api('POST', { action: 'remove', id: removeBtn.dataset.remove });
+          const json = await api('POST', { action: 'remove', id: removeBtn.dataset.remove, by: user });
           queue = json.queue || queue;
           if (json.nowPlaying === null) nowPlaying = null;
           renderQueue();

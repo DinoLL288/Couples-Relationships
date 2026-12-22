@@ -22,6 +22,34 @@ export function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extraHeaders } });
 }
 
+// The site's actors: Alex and Chloe, plus 'dev' — Luke's test login.
+// 'dev' can act on the site like a third person, but only ever on
+// its own records, never on Alex's or Chloe's. Anything else is
+// 'Unknown' and cannot act.
+export function normalizeActor(value) {
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
+}
+
+export function isActor(value) {
+  return normalizeActor(value) !== 'Unknown';
+}
+
+export function isPartner(value) {
+  return value === 'Alex' || value === 'Chloe';
+}
+
+// Who is acting: the signed-in session user when there is one,
+// otherwise the name the caller sent (the GitHub-JSON endpoints
+// have no real auth, so identity comes from the request body —
+// see functions/api/our-songs.js). A session always wins over the
+// body, so a signed-in dev cannot act as Alex or Chloe by sending
+// their name.
+export async function resolveActor(request, env, bodyValue) {
+  const session = await getGalleryUser(request, env);
+  if (session) return session;
+  return normalizeActor(bodyValue);
+}
+
 export async function readJsonLimited(request, limitBytes) {
   const reader = request.body?.getReader();
   if (!reader) throw new Error('Request body is missing.');

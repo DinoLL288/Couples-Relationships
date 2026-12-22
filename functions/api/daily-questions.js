@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Question of the day — one question each day, answered by both of
 // us. Stored in data/daily-questions.json on GitHub, the same way the
 // bucket list is stored (see functions/api/bucket-list.js). Each day
@@ -52,7 +54,7 @@ function truncate(value, max) {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 function isDateKey(value) {
@@ -185,8 +187,10 @@ async function saveStore(context, store, message) {
 }
 
 // Apply one answer or remove to an already-read store. Throws fail()
-// errors for bad input; returns the commit message and result.
-function applyAction(store, body, today) {
+// errors for bad input; returns the commit message and result. `actor`
+// is the resolved caller — a dev answer is stored under 'dev' and a
+// dev remove only ever removes the dev answer, never Alex's or Chloe's.
+function applyAction(store, body, today, actor) {
   const action = body.action || '';
 
   if (action === 'answer') {
@@ -194,7 +198,7 @@ function applyAction(store, body, today) {
     if (!isDateKey(date)) fail(400, 'A valid date is required');
     if (date < today) fail(400, "That day has passed — reload the page for today's question");
     if (date > today) fail(400, "That day hasn't come yet — reload the page for today's question");
-    const by = normalizePerson(body.answeredBy);
+    const by = actor;
     if (by === 'Unknown') fail(400, 'A known person is required');
     const text = cleanAnswer(body.text);
     if (!text) fail(400, 'Write your answer first');
@@ -220,7 +224,7 @@ function applyAction(store, body, today) {
     if (!isDateKey(date)) fail(400, 'A valid date is required');
     if (date < today) fail(400, "That day has passed — reload the page for today's question");
     if (date > today) fail(400, "That day hasn't come yet — reload the page for today's question");
-    const by = normalizePerson(body.answeredBy);
+    const by = actor;
     if (by === 'Unknown') fail(400, 'A known person is required');
     const day = store.items.find(d => d && d.date === date);
     if (!day) fail(404, 'No answers for that day');
@@ -269,7 +273,8 @@ export async function onRequestPost(context) {
     // would erase the other person's answer.
     for (let attempt = 1; attempt <= 3; attempt++) {
       const store = await getStore(context);
-      const outcome = applyAction(store, body, today);
+      const actor = await resolveActor(request, env, body.answeredBy);
+      const outcome = applyAction(store, body, today, actor);
       try {
         const sha = await saveStore(context, store, outcome.message);
         return jsonResponse({ ok: true, sha, items: store.items, ...outcome.result });

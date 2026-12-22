@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Shared bucket list — things Alex and Chloe want to do together.
 // Stored in data/bucket-list.json on GitHub, the same way the watch
 // queue is stored (see functions/api/watch-together.js). Items carry
@@ -48,7 +50,7 @@ function newId() {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 // Keep items tidy: text is required, trimmed, and capped so one long
@@ -170,7 +172,7 @@ export async function onRequestPost(context) {
       const item = {
         id: newId(),
         text,
-        addedBy: normalizePerson(body.addedBy),
+        addedBy: await resolveActor(request, env, body.addedBy),
         addedAt: new Date().toISOString(),
         done: false,
         doneAt: null,
@@ -182,10 +184,14 @@ export async function onRequestPost(context) {
     } else if (action === 'toggle') {
       const item = store.items.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Bucket list item not found' }, 404);
+      const actor = await resolveActor(request, env, body.doneBy);
+      if (actor === 'dev' && item.addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only tick off its own items' }, 403);
+      }
       item.done = body.done === true;
       if (item.done) {
         item.doneAt = new Date().toISOString();
-        item.doneBy = normalizePerson(body.doneBy);
+        item.doneBy = await resolveActor(request, env, body.doneBy);
       } else {
         item.doneAt = null;
         item.doneBy = 'Unknown';
@@ -195,6 +201,10 @@ export async function onRequestPost(context) {
     } else if (action === 'remove') {
       const index = store.items.findIndex(v => v && v.id === body.id);
       if (index === -1) return jsonResponse({ error: 'Bucket list item not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && store.items[index].addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only remove its own items' }, 403);
+      }
       const removed = store.items.splice(index, 1)[0];
       message = `Remove from bucket list: ${removed.text}`;
       result = { id: removed.id };

@@ -132,9 +132,10 @@ test('sortSongsNewest keeps the stored order when two songs share a time', funct
   assert.deepEqual(sortSongsNewest(tied).map(s => s.id), ['first', 'second']);
   assert.deepEqual(sortSongsNewest([tied[1], tied[0]]).map(s => s.id), ['second', 'first']);
 });
-test('normalizePerson only accepts the two partners', function () {
+test('normalizePerson accepts the two partners and the dev test login', function () {
   assert.equal(normalizePerson('Alex'), 'Alex');
   assert.equal(normalizePerson('Chloe'), 'Chloe');
+  assert.equal(normalizePerson('dev'), 'dev');
   assert.equal(normalizePerson('Sam'), 'Unknown');
   assert.equal(normalizePerson(''), 'Unknown');
   assert.equal(normalizePerson(null), 'Unknown');

@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Site-wide notifications — one shared system any feature can use.
 // Stored in data/notifications.json on GitHub, the same way wishes are
 // stored (see functions/api/wishes.js). Any feature sends a notification
@@ -52,7 +54,7 @@ function newId() {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 // Text is trimmed and capped so one long paste cannot blow up the store.
@@ -247,7 +249,7 @@ export async function onRequestGet(context) {
     const url = new URL(context.request.url);
     const user = normalizePerson(url.searchParams.get('user'));
     if (user === 'Unknown') {
-      return jsonResponse({ error: 'Whose notifications? Pass ?user=Alex or ?user=Chloe.' }, 400);
+      return jsonResponse({ error: 'Whose notifications? Pass ?user=Alex, ?user=Chloe or ?user=dev.' }, 400);
     }
     if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) {
       return jsonResponse({ items: [], unread: 0, error: 'Missing GitHub configuration' }, 500);
@@ -280,7 +282,13 @@ export async function onRequestPost(context) {
     const action = body.action || '';
 
     if (action === 'create') {
-      const result = createNotification(store.state, body);
+      // A notification from the test login may only go to the test
+      // login itself — dev must never ping Alex or Chloe.
+      const from = await resolveActor(request, env, body.from);
+      if (from === 'dev' && normalizePerson(body.to) !== 'dev') {
+        return jsonResponse({ error: 'The test login can only notify itself.' }, 403);
+      }
+      const result = createNotification(store.state, { ...body, from });
       if (!result.item) {
         return jsonResponse({ error: 'A notification needs a kind, a sender, a recipient and a title.' }, 400);
       }
@@ -290,7 +298,7 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'read') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       const result = markNotificationRead(store.state, body.id, user);
       if (!result.changed) {
         return jsonResponse({ error: 'Notification not found' }, 404);
@@ -301,9 +309,9 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'read-all') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       if (user === 'Unknown') {
-        return jsonResponse({ error: 'Whose notifications? Sign in as Alex or Chloe first.' }, 400);
+        return jsonResponse({ error: 'Whose notifications? Sign in as Alex, Chloe or dev first.' }, 400);
       }
       const result = markAllRead(store.state, user);
       store.state = result.state;
@@ -312,7 +320,7 @@ export async function onRequestPost(context) {
     }
 
     if (action === 'remove') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       const result = removeNotification(store.state, body.id, user);
       if (!result.removed) {
         return jsonResponse({ error: 'Notification not found' }, 404);

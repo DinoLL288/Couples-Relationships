@@ -183,7 +183,7 @@ test('add rejects an unknown author', async () => {
     }) });
     const json = await res.json();
     assert.equal(res.status, 400);
-    assert.match(json.error, /Chloe or Alex/);
+    assert.match(json.error, /Chloe, Alex or dev/);
   } finally { ctx.restore(); }
 });
 

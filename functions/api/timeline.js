@@ -1,4 +1,6 @@
-const TIMELINE_AUTHORS = ['Chloe', 'Alex'];
+import { resolveActor } from './_gallery-auth.js';
+
+const TIMELINE_AUTHORS = ['Chloe', 'Alex', 'dev'];
 
 async function getTimeline(env) {
   const repo = env.GITHUB_REPO;
@@ -128,7 +130,16 @@ export async function onRequestPost(context) {
 
       const target = moments[index];
       const author = target.author || '';
-      if (author && author !== 'Unknown' && author !== currentUser) {
+      const actor = await resolveActor(context.request, env, currentUser);
+      // The test login may only delete its own moments — never
+      // Alex's or Chloe's, and never one without a saved author.
+      if (actor === 'dev' && author !== 'dev') {
+        return new Response(JSON.stringify({ error: 'The test login can only delete its own moments' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' }
+        });
+      }
+      if (author && author !== 'Unknown' && author !== actor) {
         return new Response(JSON.stringify({ error: 'We can only delete moments we added' }), {
           status: 403,
           headers: { 'content-type': 'application/json' }
@@ -161,7 +172,7 @@ export async function onRequestPost(context) {
 
     const title = cleanText(input.title, 120);
     const text = cleanText(input.body, 2000);
-    const author = cleanText(input.author, 40);
+    const author = await resolveActor(context.request, env, input.author);
     let photo = cleanText(input.photo, 600);
     if (photo && !/^(https:\/\/|\/)/.test(photo)) {
       photo = '';
@@ -183,7 +194,7 @@ export async function onRequestPost(context) {
     }
 
     if (!TIMELINE_AUTHORS.includes(author)) {
-      return new Response(JSON.stringify({ error: 'Moment author must be Chloe or Alex' }), {
+      return new Response(JSON.stringify({ error: 'Moment author must be Chloe, Alex or dev' }), {
         status: 400,
         headers: { 'content-type': 'application/json' }
       });

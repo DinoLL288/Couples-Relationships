@@ -136,7 +136,7 @@ if (typeof document !== 'undefined' && typeof fetch !== 'undefined') {
       });
       if (!confirmed) return;
       try {
-        await post({ action: 'remove', id });
+        await post({ action: 'remove', id, by: user });
       } catch (e) {
         addStatus.textContent = e.message || 'Could not remove it';
       }

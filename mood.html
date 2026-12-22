@@ -518,8 +518,9 @@
 
     function normalizeEntries(raw, user) {
       if (!raw || typeof raw !== 'object') return {};
-      // New format: per-user keys
-      if (raw.Chloe || raw.Alex) { return raw; }
+      // New format: per-user keys (dev keeps its own key too, so its
+      // test moods render instead of being dropped).
+      if (raw.Chloe || raw.Alex || raw.dev) { return raw; }
       // Old format: flat date->mood (treat as current user's)
       const out = {};
       out[user] = {};
@@ -545,9 +546,9 @@
     // from the original page; behaviour is unchanged).
     function normalizeEntries(raw, user) {
       if (!raw || typeof raw !== 'object') return {};
-      if (raw.Chloe || raw.Alex) {
+      if (raw.Chloe || raw.Alex || raw.dev) {
         const out = {};
-        ['Chloe', 'Alex'].forEach(u => {
+        ['Chloe', 'Alex', 'dev'].forEach(u => {
           const src = raw[u] || {};
           out[u] = {};
           Object.keys(src).forEach(d => {

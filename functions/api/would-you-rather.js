@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Would you rather — one shared question a day for Alex & Chloe.
 // Each of them picks A or B once a day; the page reveals whether they
 // matched once both have picked.
@@ -42,7 +44,7 @@ function encodeContent(text) {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/would-you-rather.json';
@@ -86,7 +88,7 @@ export function normalizeState(raw, today) {
     const entry = raw.days[key];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
     const clean = {};
-    for (const person of ['Alex', 'Chloe']) {
+    for (const person of ['Alex', 'Chloe', 'dev']) {
       if (entry[person] === 'a' || entry[person] === 'b') clean[person] = entry[person];
     }
     if (Object.keys(clean).length > 0) state.days[key] = clean;
@@ -207,9 +209,9 @@ export async function onRequestPost(context) {
     let message = '';
 
     if (action === 'pick') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       if (user === 'Unknown') {
-        return jsonResponse({ error: 'Who is picking? Sign in as Alex or Chloe first.' }, 400);
+        return jsonResponse({ error: 'Who is picking? Sign in as Alex, Chloe or dev first.' }, 400);
       }
       if (!isValidChoice(body.choice)) {
         return jsonResponse({ error: 'Pick A or B' }, 400);

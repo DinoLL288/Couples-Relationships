@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Our songs — songs we dedicate to each other: a title, an artist,
 // and a line about why the song sounds like us. Stored in
 // data/our-songs.json on GitHub, the same way the bucket list is
@@ -61,7 +63,7 @@ function truncate(value, max) {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 function cleanText(value, max) {
@@ -219,13 +221,15 @@ function oneLine(value) {
 }
 
 // Apply one action to an already-read store. Throws fail() errors
-// for bad input; returns the commit message and result.
-function applyAction(store, body) {
+// for bad input; returns the commit message and result. `actor` is
+// the resolved caller — a dev dedication is stored under 'dev', and
+// only the dedicator can remove a song, so dev can only remove its own.
+function applyAction(store, body, actor) {
   const action = body.action || '';
 
   // Either person can dedicate a song to the other.
   if (action === 'add') {
-    const by = normalizePerson(body.by);
+    const by = actor;
     if (by === 'Unknown') fail(400, 'A known person is required');
     const song = normalizeSong({
       id: newId(),
@@ -245,7 +249,7 @@ function applyAction(store, body) {
 
   // Only the person who dedicated a song can remove it.
   if (action === 'remove') {
-    const by = normalizePerson(body.by);
+    const by = actor;
     if (by === 'Unknown') fail(400, 'A known person is required');
     const song = store.songs.find(s => s && s.id === body.id);
     if (!song) fail(404, 'Song not found');
@@ -299,7 +303,8 @@ export async function onRequestPost(context) {
     // would erase the other person's save.
     for (let attempt = 1; attempt <= 3; attempt++) {
       const store = await getStore(context);
-      const outcome = applyAction(store, body);
+      const actor = await resolveActor(request, env, body.by);
+      const outcome = applyAction(store, body, actor);
       try {
         const sha = await saveStore(context, store, outcome.message);
         return jsonResponse({

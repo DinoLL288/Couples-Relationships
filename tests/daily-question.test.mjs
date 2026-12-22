@@ -67,9 +67,10 @@ test('questionForDateKey is deterministic and rotates daily', function () {
   assert.equal(seen.size, QUESTIONS.length, 'rotation never reaches some questions');
 });
 
-test('normalizePerson only knows Alex and Chloe', function () {
+test('normalizePerson knows Alex, Chloe and the dev test login', function () {
   assert.equal(normalizePerson('Alex'), 'Alex');
   assert.equal(normalizePerson('Chloe'), 'Chloe');
+  assert.equal(normalizePerson('dev'), 'dev');
   assert.equal(normalizePerson('alex'), 'Unknown');
   assert.equal(normalizePerson(''), 'Unknown');
 });

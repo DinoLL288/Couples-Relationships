@@ -1,5 +1,23 @@
 const DEFAULT_SPOTIFY_PLAYLIST = 'https://open.spotify.com/playlist/0nd5Ut2ixgw4RfV0EfQHwx';
 
+// --- Actors ---
+// Alex & Chloe are the partners. 'dev' is the test login: it may act on
+// its own per-person records (mood, bathroom, stickers, ...), but never
+// on shared couple state (the vault, shared accounts, the two-player
+// games, question night). Partner-only logic still keys on the two
+// partners — twoTruthsNormalizePerson stays partner-only, and there is
+// no separate normalizePerson in this file.
+export const ACTORS = ['Alex', 'Chloe', 'dev'];
+export function isActor(value) {
+  return value === 'Alex' || value === 'Chloe' || value === 'dev';
+}
+export function normalizeActor(value) {
+  if (value === 'Alex') return 'Alex';
+  if (value === 'Chloe') return 'Chloe';
+  if (value === 'dev') return 'dev';
+  return 'Unknown';
+}
+
 function bathroomDayKey(value) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value));
   const get = type => parts.find(part => part.type === type)?.value || '';
@@ -401,13 +419,13 @@ export class QuestionNightRoom {
 
     if (request.method === 'GET' && url.searchParams.get('view') === 'truth-dare') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getTruthDareView(user), { headers: { 'cache-control': 'no-store' } });
     }
 
     if (request.method === 'GET' && url.searchParams.get('view') === 'preferences') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getPreferences(user), { headers: { 'cache-control': 'no-store' } });
     }
 
@@ -416,17 +434,17 @@ export class QuestionNightRoom {
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'discoveries') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getDiscoveryData(user), { headers: { 'cache-control': 'no-store' } });
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'mood') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getMoodData(), { headers: { 'cache-control': 'no-store' } });
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'stickers') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getStickerData(user), { headers: { 'cache-control': 'no-store' } });
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'playful-state') {
@@ -434,12 +452,12 @@ export class QuestionNightRoom {
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'playful-points') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json({ points: await this.getPlayfulPoints(user) }, { headers: { 'cache-control': 'no-store' } });
     }
     if (request.method === 'GET' && url.searchParams.get('view') === 'bouncy-balls') {
       const user = url.searchParams.get('user');
-      if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+      if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
       return Response.json(await this.getBouncyBallsState(user), { headers: { 'cache-control': 'no-store' } });
     }
 
@@ -627,7 +645,7 @@ export class QuestionNightRoom {
     }
     if (body.action === 'add-youtube-video') {
       const video = body.video || {};
-      if (!/^[A-Za-z0-9_-]{11}$/.test(String(video.videoId || '')) || !['Alex', 'Chloe'].includes(body.uploader)) return Response.json({ error: 'Invalid YouTube video.' }, { status: 400 });
+      if (!/^[A-Za-z0-9_-]{11}$/.test(String(video.videoId || '')) || !isActor(body.uploader)) return Response.json({ error: 'Invalid YouTube video.' }, { status: 400 });
       const videos = await this.ctx.storage.get('youtubeVideos') || [];
       if (videos.some(item => item.videoId === video.videoId)) return Response.json({ ok: true, video: videos.find(item => item.videoId === video.videoId), videos });
       if (videos.length >= 1000) return Response.json({ error: 'Our shared video list is full.' }, { status: 413 });
@@ -651,6 +669,10 @@ export class QuestionNightRoom {
       const videos = await this.ctx.storage.get('youtubeVideos') || [];
       const video = videos.find(item => item.videoId === videoId);
       if (!video) return Response.json({ error: 'Video not found.' }, { status: 404 });
+      // A dev move only touches videos dev added. The move call carries
+      // no actor of its own, so the caller passes user/uploader 'dev'.
+      const mover = body.user || body.uploader || '';
+      if (mover === 'dev' && video.uploader !== 'dev') return Response.json({ error: 'You can only move videos you added.' }, { status: 403 });
       const albums = Array.isArray(video.albums) && video.albums.length ? video.albums : [video.album || 'General'];
       video.albums = [...new Set([...albums, album])];
       delete video.album;
@@ -658,6 +680,190 @@ export class QuestionNightRoom {
       return Response.json({ ok: true, videos: videos.map(item => ({ ...item, albums: item.albums?.length ? item.albums : [item.album || 'General'] })) });
     }
 
+    if (body.action === 'clear-dev') {
+      // Wipe everything the dev test login created — and nothing else.
+      // Only reachable through this internal route (the
+      // x-gallery-internal-secret header), which Pages functions call.
+      // Gallery index entries are removed only: the media item itself
+      // stays in the shared Google Photos library, because the Photos
+      // Library API has no delete — a cleared dev photo is unlinked
+      // from the site but still exists in Google Photos until it is
+      // removed there.
+      const removed = {};
+      const countRemoved = (key, n) => { if (n > 0) removed[key] = n; };
+
+      const moods = await this.ctx.storage.get('moodData') || {};
+      if (moods.dev && typeof moods.dev === 'object') {
+        countRemoved('moodData', Object.values(moods.dev).reduce((sum, day) => sum + (Array.isArray(day) ? day.length : (day ? 1 : 0)), 0));
+        delete moods.dev;
+        await this.ctx.storage.put('moodData', moods);
+      }
+
+      const bathroom = await this.ctx.storage.get('bathroomData');
+      if (bathroom && typeof bathroom === 'object') {
+        let n = 0;
+        if (bathroom.status && bathroom.status.dev) { delete bathroom.status.dev; n += 1; }
+        if (Array.isArray(bathroom.events)) {
+          const before = bathroom.events.length;
+          bathroom.events = bathroom.events.filter(event => event.user !== 'dev');
+          n += before - bathroom.events.length;
+        }
+        if (bathroom.stats?.allTime) delete bathroom.stats.allTime.dev;
+        if (bathroom.stats?.daily) for (const day of Object.values(bathroom.stats.daily)) delete day.dev;
+        countRemoved('bathroomData', n);
+        if (n > 0) await this.ctx.storage.put('bathroomData', bathroom);
+      }
+
+      const points = await this.ctx.storage.get('playfulPoints') || {};
+      if (Object.prototype.hasOwnProperty.call(points, 'dev')) {
+        delete points.dev;
+        countRemoved('playfulPoints', 1);
+        await this.ctx.storage.put('playfulPoints', points);
+      }
+
+      const stickers = await this.ctx.storage.get('stickerData') || {};
+      let stickerCount = 0;
+      if (Array.isArray(stickers.placements)) {
+        const before = stickers.placements.length;
+        stickers.placements = stickers.placements.filter(p => p.user !== 'dev');
+        stickerCount += before - stickers.placements.length;
+      }
+      if (stickers.owned && Array.isArray(stickers.owned.dev)) {
+        stickerCount += stickers.owned.dev.length;
+        delete stickers.owned.dev;
+      }
+      countRemoved('stickerData', stickerCount);
+      if (stickerCount > 0) await this.ctx.storage.put('stickerData', stickers);
+      // Imported stickers dev added live under their own waSticker:*
+      // keys. Only dev's own placements were removed above — a partner
+      // placement of a dev-imported sticker is the partner's record
+      // and stays, even though its sticker is now gone.
+      if (typeof this.ctx.storage.list === 'function') {
+        const imported = await this.ctx.storage.list({ prefix: 'waSticker:' });
+        let deleted = 0;
+        for (const [key, value] of imported) {
+          if (value && value.addedBy === 'dev') { await this.ctx.storage.delete(key); deleted += 1; }
+        }
+        countRemoved('waSticker', deleted);
+      }
+
+      const discoveries = await this.ctx.storage.get('discoveries:dev');
+      if (Array.isArray(discoveries) && discoveries.length) {
+        countRemoved('discoveries:dev', discoveries.length);
+        await this.ctx.storage.delete('discoveries:dev');
+      }
+
+      const truthDare = await this.ctx.storage.get('truthDareData');
+      if (truthDare && typeof truthDare === 'object') {
+        let n = 0;
+        if (Array.isArray(truthDare.customPrompts)) {
+          const devIds = new Set(truthDare.customPrompts.filter(p => p.author === 'dev').map(p => p.id));
+          if (devIds.size) {
+            truthDare.customPrompts = truthDare.customPrompts.filter(p => p.author !== 'dev');
+            n += devIds.size;
+            if (Array.isArray(truthDare.usedPrompts)) truthDare.usedPrompts = truthDare.usedPrompts.filter(id => !devIds.has(id));
+          }
+        }
+        if (Array.isArray(truthDare.history)) {
+          const before = truthDare.history.length;
+          truthDare.history = truthDare.history.filter(h => h.by !== 'dev' && h.pickedBy !== 'dev' && h.addedBy !== 'dev');
+          n += before - truthDare.history.length;
+        }
+        if (truthDare.pending && truthDare.pending.requestedBy === 'dev') { truthDare.pending = null; n += 1; }
+        countRemoved('truthDareData', n);
+        if (n > 0) await this.ctx.storage.put('truthDareData', truthDare);
+      }
+
+      const videos = await this.ctx.storage.get('youtubeVideos') || [];
+      if (Array.isArray(videos) && videos.length) {
+        const kept = videos.filter(v => v.uploader !== 'dev');
+        countRemoved('youtubeVideos', videos.length - kept.length);
+        if (kept.length !== videos.length) await this.ctx.storage.put('youtubeVideos', kept);
+      }
+
+      let galleryChanged = false;
+      if (Array.isArray(data.photos)) {
+        const before = data.photos.length;
+        data.photos = data.photos.filter(p => p.uploadedBy !== 'dev');
+        countRemoved('galleryData.photos', before - data.photos.length);
+        galleryChanged ||= data.photos.length !== before;
+      }
+      if (Array.isArray(data.googlePhotos)) {
+        const before = data.googlePhotos.length;
+        data.googlePhotos = data.googlePhotos.filter(p => p.uploadedBy !== 'dev');
+        countRemoved('galleryData.googlePhotos', before - data.googlePhotos.length);
+        galleryChanged ||= data.googlePhotos.length !== before;
+      }
+      if (galleryChanged) await this.ctx.storage.put('galleryData', data);
+
+      const rates = await this.ctx.storage.get('gallery-upload-rate:dev');
+      if (Array.isArray(rates) && rates.length) {
+        countRemoved('gallery-upload-rate:dev', rates.length);
+        await this.ctx.storage.delete('gallery-upload-rate:dev');
+      }
+
+      const journal = await this.ctx.storage.get('journalData');
+      if (journal && Array.isArray(journal.entries)) {
+        const before = journal.entries.length;
+        journal.entries = journal.entries.filter(e => e.user !== 'dev');
+        countRemoved('journalData', before - journal.entries.length);
+        if (journal.entries.length !== before) await this.ctx.storage.put('journalData', journal);
+      }
+
+      const tasksState = await this.ctx.storage.get('loveTasks');
+      if (tasksState && Array.isArray(tasksState.tasks)) {
+        const before = tasksState.tasks.length;
+        tasksState.tasks = tasksState.tasks.filter(t => t.buyer !== 'dev' && t.assignee !== 'dev');
+        countRemoved('loveTasks', before - tasksState.tasks.length);
+        if (tasksState.tasks.length !== before) await this.ctx.storage.put('loveTasks', tasksState);
+      }
+
+      const streaks = await this.ctx.storage.get('ourWordStreaks') || {};
+      if (Object.prototype.hasOwnProperty.call(streaks, 'dev')) {
+        delete streaks.dev;
+        countRemoved('ourWordStreaks', 1);
+        await this.ctx.storage.put('ourWordStreaks', streaks);
+      }
+
+      const prefs = await this.ctx.storage.get('profilePreferences') || {};
+      if (Object.prototype.hasOwnProperty.call(prefs, 'dev')) {
+        delete prefs.dev;
+        countRemoved('profilePreferences', 1);
+        await this.ctx.storage.put('profilePreferences', prefs);
+      }
+
+      const balls = await this.ctx.storage.get('bouncyBallsState') || {};
+      if (Object.prototype.hasOwnProperty.call(balls, 'dev')) {
+        delete balls.dev;
+        countRemoved('bouncyBallsState', 1);
+        await this.ctx.storage.put('bouncyBallsState', balls);
+      }
+
+      const playful = await this.ctx.storage.get('playfulState');
+      if (playful && typeof playful === 'object') {
+        let n = 0;
+        if (playful.tokens && Object.prototype.hasOwnProperty.call(playful.tokens, 'dev')) { delete playful.tokens.dev; n += 1; }
+        if (Array.isArray(playful.finds)) {
+          const before = playful.finds.length;
+          playful.finds = playful.finds.filter(f => f.user !== 'dev');
+          n += before - playful.finds.length;
+        }
+        if (playful.fidget && playful.fidget.user === 'dev') { playful.fidget = null; n += 1; }
+        countRemoved('playfulState', n);
+        if (n > 0) await this.ctx.storage.put('playfulState', playful);
+      }
+
+      // sharedMusic is one shared record, not per-person: it is only
+      // dev's when dev set it (dev cannot join the room socket, so in
+      // practice this never fires) — anything else stays untouched.
+      const music = await this.ctx.storage.get('sharedMusic');
+      if (music && music.user === 'dev') {
+        await this.ctx.storage.delete('sharedMusic');
+        countRemoved('sharedMusic', 1);
+      }
+
+      return Response.json({ ok: true, removed });
+    }
     if (body.action === 'attempt-login') {
       const ip = String(body.ip || 'unknown').slice(0, 100);
       const user = String(body.user || 'unknown').slice(0, 20);
@@ -704,7 +910,7 @@ export class QuestionNightRoom {
     }
     if (body.action === 'register-google-photo') {
       const photo = body.photo || {};
-      if (photo.provider !== 'google-photos' || !/^[A-Za-z0-9_-]{1,200}$/.test(String(photo.mediaItemId || '')) || !/^[a-f0-9-]{36}$/.test(String(photo.id || '')) || !['Alex', 'Chloe'].includes(photo.uploadedBy) || !Number.isSafeInteger(photo.size) || photo.size < 1 || !Array.isArray(photo.albums) || !photo.albums.length || photo.albums.length > 20 || photo.albums.some(album => typeof album !== 'string' || !album.trim() || album.length > 80 || /[\\/\u0000-\u001f]/.test(album))) return Response.json({ error: 'Invalid Google Photos record.' }, { status: 400 });
+      if (photo.provider !== 'google-photos' || !/^[A-Za-z0-9_-]{1,200}$/.test(String(photo.mediaItemId || '')) || !/^[a-f0-9-]{36}$/.test(String(photo.id || '')) || !isActor(photo.uploadedBy) || !Number.isSafeInteger(photo.size) || photo.size < 1 || !Array.isArray(photo.albums) || !photo.albums.length || photo.albums.length > 20 || photo.albums.some(album => typeof album !== 'string' || !album.trim() || album.length > 80 || /[\\/\u0000-\u001f]/.test(album))) return Response.json({ error: 'Invalid Google Photos record.' }, { status: 400 });
       data.googlePhotos ||= [];
       const existing = data.googlePhotos.find(item => item.mediaItemId === photo.mediaItemId);
       if (!existing && data.photos.length + data.googlePhotos.length >= 1000) return Response.json({ error: 'Our gallery index is full.' }, { status: 413 });
@@ -758,7 +964,7 @@ export class QuestionNightRoom {
       const daily = {};
       const seen = new Set();
       for (const event of bathroom.events) {
-        if (event.action !== 'start' || !['Chloe', 'Alex'].includes(event.user)) continue;
+        if (event.action !== 'start' || !isActor(event.user)) continue;
         if (event.addedLater) {
           const signature = `${event.user}:${event.action}:${Math.floor(Date.parse(event.at) / 60_000)}`;
           if (seen.has(signature)) continue;
@@ -923,7 +1129,7 @@ export class QuestionNightRoom {
   async getMoodData() {
     const all = await this.ctx.storage.get('moodData') || {};
     const result = {};
-    for (const u of ['Chloe', 'Alex']) {
+    for (const u of ACTORS) {
       result[u] = (all && all[u] && typeof all[u] === 'object') ? all[u] : {};
     }
     return { moods: result };
@@ -1021,7 +1227,7 @@ export class QuestionNightRoom {
       if (body.action === 'truth-dare') return await this.mutateTruthDare(body);
       if (body.action === 'preferences') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const allowedThemes = ['blue', 'midnight', 'lavender', 'sage', 'sunset'];
         const theme = allowedThemes.includes(body.preferences?.theme) ? body.preferences.theme : '';
         const accent = /^#[0-9a-fA-F]{6}$/.test(String(body.preferences?.accent || '')) ? body.preferences.accent : '';
@@ -1043,7 +1249,7 @@ export class QuestionNightRoom {
       }
       if (body.action === 'journal-save') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const entry = body.entry || {};
         const title = String(entry.title || '').slice(0, 120);
         const bodyText = String(entry.body || '').slice(0, 5000);
@@ -1062,7 +1268,7 @@ export class QuestionNightRoom {
       if (body.action === 'journal-delete') {
         const user = body.user;
         const id = String(body.id || '');
-        if (!['Chloe', 'Alex'].includes(user) || !id) return Response.json({ error: 'Choose a valid entry' }, { status: 400 });
+        if (!isActor(user) || !id) return Response.json({ error: 'Choose a valid entry' }, { status: 400 });
         const journal = await this.getJournalData();
         journal.entries = journal.entries.filter(e => !(e.id === id && e.user === user));
         await this.ctx.storage.put('journalData', journal);
@@ -1072,7 +1278,7 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-place') {
         const user = body.user;
         const placement = body.placement || {};
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const all = await this.ctx.storage.get('stickerData') || {};
         if (!all.placements) all.placements = [];
         const placementId = crypto.randomUUID();
@@ -1085,7 +1291,7 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-unlock') {
         const user = body.user;
         const stickerId = String(body.stickerId || '').slice(0, 30);
-        if (!['Chloe', 'Alex'].includes(user) || !stickerId) return Response.json({ error: 'Choose a valid sticker' }, { status: 400 });
+        if (!isActor(user) || !stickerId) return Response.json({ error: 'Choose a valid sticker' }, { status: 400 });
         const all = await this.ctx.storage.get('stickerData') || {};
         if (!all.owned) all.owned = {};
         if (!all.owned[user]) all.owned[user] = [];
@@ -1096,7 +1302,7 @@ export class QuestionNightRoom {
       }
       if (body.action === 'sticker-import') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const name = String(body.name || 'Sticker').slice(0, 40).trim() || 'Sticker';
         const dataUrl = String(body.dataUrl || '');
         if (!/^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
@@ -1116,10 +1322,21 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-delete') {
         const user = body.user;
         const stickerId = String(body.stickerId || '');
-        if (!['Chloe', 'Alex'].includes(user) || !stickerId) return Response.json({ error: 'Choose a valid sticker' }, { status: 400 });
+        if (!isActor(user) || !stickerId) return Response.json({ error: 'Choose a valid sticker' }, { status: 400 });
+        if (user === 'dev') {
+          // Dev may only delete stickers dev imported — never the couple's.
+          const sticker = await this.ctx.storage.get(`waSticker:${stickerId}`);
+          if (sticker && sticker.addedBy !== 'dev') return Response.json({ error: 'You can only delete stickers you added.' }, { status: 403 });
+        }
         await this.ctx.storage.delete(`waSticker:${stickerId}`);
         const all = await this.ctx.storage.get('stickerData') || {};
-        if (Array.isArray(all.placements)) all.placements = all.placements.filter(p => p.stickerId !== stickerId || p.kind !== 'image');
+        if (Array.isArray(all.placements)) {
+          // Dev's delete only clears dev's own placements of the sticker;
+          // a partner placement of a dev sticker is the partner's record.
+          all.placements = user === 'dev'
+            ? all.placements.filter(p => !(p.stickerId === stickerId && p.kind === 'image' && p.user === 'dev'))
+            : all.placements.filter(p => p.stickerId !== stickerId || p.kind !== 'image');
+        }
         await this.ctx.storage.put('stickerData', all);
         await this.broadcastRefresh();
         return Response.json({ ok: true });
@@ -1127,9 +1344,15 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-remove') {
         const user = body.user;
         const placementId = String(body.placementId || '');
-        if (!['Chloe', 'Alex'].includes(user) || !placementId) return Response.json({ error: 'Choose a valid placement' }, { status: 400 });
+        if (!isActor(user) || !placementId) return Response.json({ error: 'Choose a valid placement' }, { status: 400 });
         const all = await this.ctx.storage.get('stickerData') || {};
-        if (Array.isArray(all.placements)) all.placements = all.placements.filter(p => p.id !== placementId);
+        if (Array.isArray(all.placements)) {
+          if (user === 'dev') {
+            const placement = all.placements.find(p => p.id === placementId);
+            if (placement && placement.user !== 'dev') return Response.json({ error: 'You can only remove your own stickers.' }, { status: 403 });
+          }
+          all.placements = all.placements.filter(p => p.id !== placementId);
+        }
         await this.ctx.storage.put('stickerData', all);
         await this.broadcastRefresh();
         return Response.json({ ok: true });
@@ -1137,10 +1360,11 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-move') {
         const user = body.user;
         const placementId = String(body.placementId || '');
-        if (!['Chloe', 'Alex'].includes(user) || !placementId) return Response.json({ error: 'Choose a valid placement' }, { status: 400 });
+        if (!isActor(user) || !placementId) return Response.json({ error: 'Choose a valid placement' }, { status: 400 });
         const all = await this.ctx.storage.get('stickerData') || {};
         if (Array.isArray(all.placements)) {
           const p = all.placements.find(item => item.id === placementId);
+          if (user === 'dev' && p && p.user !== 'dev') return Response.json({ error: 'You can only move your own stickers.' }, { status: 403 });
           if (p) { const toCoord = v => (v === null || v === undefined || v === '' || typeof v === 'boolean') ? NaN : Number(v); const newX = toCoord(body.x); if (Number.isFinite(newX)) p.x = newX; const newY = toCoord(body.y); if (Number.isFinite(newY)) p.y = newY; if (body.size !== undefined) p.size = Math.max(0.4, Math.min(4, Number(body.size) || p.size || 1)); p.movedAt = new Date().toISOString(); }
         }
         await this.ctx.storage.put('stickerData', all);
@@ -1150,9 +1374,12 @@ export class QuestionNightRoom {
       if (body.action === 'sticker-clear-page') {
         const user = body.user;
         const page = String(body.page || '').slice(0, 60);
-        if (!['Chloe', 'Alex'].includes(user) || !page) return Response.json({ error: 'Choose a valid page.' }, { status: 400 });
+        if (!isActor(user) || !page) return Response.json({ error: 'Choose a valid page.' }, { status: 400 });
         const all = await this.ctx.storage.get('stickerData') || {};
-        if (Array.isArray(all.placements)) all.placements = all.placements.filter(p => (p.page || 'stickers') !== page);
+        // Dev clears only dev's own placements on the page — never the couple's.
+        if (Array.isArray(all.placements)) all.placements = user === 'dev'
+          ? all.placements.filter(p => (p.page || 'stickers') !== page || p.user !== 'dev')
+          : all.placements.filter(p => (p.page || 'stickers') !== page);
         await this.ctx.storage.put('stickerData', all);
         await this.broadcastRefresh();
         return Response.json({ ok: true });
@@ -1160,7 +1387,7 @@ export class QuestionNightRoom {
       if (body.action === 'discover') {
         const user = body.user;
         const id = String(body.id || '').slice(0, 30);
-        if (!['Chloe', 'Alex'].includes(user) || !id) return Response.json({ error: 'Choose a valid discovery.' }, { status: 400 });
+        if (!isActor(user) || !id) return Response.json({ error: 'Choose a valid discovery.' }, { status: 400 });
         const key = 'discoveries:' + user;
         const found = (await this.ctx.storage.get(key)) || [];
         if (Array.isArray(found) && !found.includes(id)) {
@@ -1177,7 +1404,7 @@ export class QuestionNightRoom {
         const intensity = Math.max(1, Math.min(5, Number(body.intensity) || 3));
         const note = String(body.note || '').slice(0, 300);
         const clientId = String(body.clientId || '').slice(0, 64);
-        if (!['Chloe', 'Alex'].includes(user) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !mood) return Response.json({ error: 'Choose a valid date and mood.' }, { status: 400 });
+        if (!isActor(user) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !mood) return Response.json({ error: 'Choose a valid date and mood.' }, { status: 400 });
         const all = await this.ctx.storage.get('moodData') || {};
         if (!all[user]) all[user] = {};
         if (!Array.isArray(all[user][date])) {
@@ -1201,7 +1428,7 @@ export class QuestionNightRoom {
         const user = body.user;
         const date = String(body.date || '').slice(0, 10);
         const id = String(body.id || '');
-        if (!['Chloe', 'Alex'].includes(user) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !id) return Response.json({ error: 'Choose a valid entry.' }, { status: 400 });
+        if (!isActor(user) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !id) return Response.json({ error: 'Choose a valid entry.' }, { status: 400 });
         const all = await this.ctx.storage.get('moodData') || {};
         if (all[user] && Array.isArray(all[user][date])) {
           all[user][date] = all[user][date].filter(e => e.id !== id);
@@ -1213,7 +1440,7 @@ export class QuestionNightRoom {
       }
       if (body.action === 'playful-find') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const state = await this.getPlayfulState();
         const rare = Boolean(body.rare);
         const amount = rare ? 3 : 1;
@@ -1226,6 +1453,8 @@ export class QuestionNightRoom {
       }
       if (body.action === 'playful-fidget') {
         const user = body.user;
+        // The fidget is one shared widget, not a per-person record, so
+        // dev cannot move the couple's fidget — partners only.
         if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const state = await this.getPlayfulState();
         state.fidget = { x: Number(body.x) || 0, y: Number(body.y) || 0, size: Math.max(0.5, Math.min(4, Number(body.size) || 1)), user, at: new Date().toISOString() };
@@ -1236,7 +1465,7 @@ export class QuestionNightRoom {
       if (body.action === 'playful-spend') {
         const user = body.user;
         const amount = Number(body.amount);
-        if (!['Chloe', 'Alex'].includes(user) || ![1, 2, 3, 5, 10].includes(amount)) return Response.json({ error: 'Choose a valid spend' }, { status: 400 });
+        if (!isActor(user) || ![1, 2, 3, 5, 10].includes(amount)) return Response.json({ error: 'Choose a valid spend' }, { status: 400 });
         const state = await this.getPlayfulState();
         if ((state.tokens[user] || 0) < amount) return Response.json({ error: 'Not enough tokens' }, { status: 400 });
         state.tokens[user] -= amount;
@@ -1247,7 +1476,7 @@ export class QuestionNightRoom {
       if (body.action === 'playful-award') {
         const user = body.user;
         const amount = Number(body.amount);
-        if (!['Chloe', 'Alex'].includes(user) || !Number.isFinite(amount) || amount < 1 || amount > 50) return Response.json({ error: 'Choose a valid award' }, { status: 400 });
+        if (!isActor(user) || !Number.isFinite(amount) || amount < 1 || amount > 50) return Response.json({ error: 'Choose a valid award' }, { status: 400 });
         const state = await this.getPlayfulState();
         state.tokens[user] = (state.tokens[user] || 0) + Math.floor(amount);
         await this.ctx.storage.put('playfulState', state);
@@ -1257,13 +1486,13 @@ export class QuestionNightRoom {
       if (body.action === 'playful-points') {
         const user = body.user;
         const points = Number(body.points);
-        if (!['Chloe', 'Alex'].includes(user) || !Number.isFinite(points) || points < 0) return Response.json({ error: 'Choose a valid points value' }, { status: 400 });
+        if (!isActor(user) || !Number.isFinite(points) || points < 0) return Response.json({ error: 'Choose a valid points value' }, { status: 400 });
         await this.savePlayfulPoints(user, points);
         return Response.json({ ok: true, points: await this.getPlayfulPoints(user) });
       }
       if (body.action === 'bouncy-balls') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const incoming = body.state && typeof body.state === 'object' ? body.state : {};
         await this.saveBouncyBallsState(user, incoming);
         return Response.json({ ok: true, state: await this.getBouncyBallsState(user) });
@@ -1272,7 +1501,7 @@ export class QuestionNightRoom {
       if (body.action === 'love-buy') {
   const user = body.user;
 
-  if (!['Chloe', 'Alex'].includes(user)) {
+  if (!isActor(user)) {
     return Response.json(
       { error: 'Choose a valid account' },
       { status: 400 }
@@ -1333,7 +1562,8 @@ export class QuestionNightRoom {
   await this.ctx.storage.put('playfulState', state);
 
   // Create promise.
-  const assignee = user === 'Chloe' ? 'Alex' : 'Chloe';
+  // Dev buys for themself — never assign a test task to Alex or Chloe.
+  const assignee = user === 'dev' ? 'dev' : user === 'Chloe' ? 'Alex' : 'Chloe';
 
   const tasksState = await this.getLoveTasks();
 
@@ -1366,7 +1596,7 @@ export class QuestionNightRoom {
       if (body.action === 'love-complete') {
         const user = body.user;
         const id = String(body.id || '');
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
+        if (!isActor(user)) return Response.json({ error: 'Choose a valid account' }, { status: 400 });
         const tasksState = await this.getLoveTasks();
         const task = tasksState.tasks.find(t => t.id === id);
         if (!task) return Response.json({ error: 'Task not found' }, { status: 404 });
@@ -1381,7 +1611,7 @@ export class QuestionNightRoom {
       const data = await this.getQuestionData();
       if (body.action === 'bathroom') {
         const user = body.user;
-        if (!['Chloe', 'Alex'].includes(user)) return Response.json({ error: 'Choose our own profile to save a check-in' }, { status: 403 });
+        if (!isActor(user)) return Response.json({ error: 'Choose our own profile to save a check-in' }, { status: 403 });
         const bathroom = await this.getBathroomData();
         const active = Boolean(body.active);
         const previous = bathroom.status[user] || { active: false };
@@ -1402,7 +1632,7 @@ export class QuestionNightRoom {
         const startAt = new Date(body.startAt || '');
         const returnAt = body.returnAt ? new Date(body.returnAt) : null;
         const lowerBound = Date.now() - 10 * 365 * 24 * 60 * 60 * 1000;
-        if (!['Chloe', 'Alex'].includes(user) || Number.isNaN(startAt.getTime()) || startAt.getTime() > Date.now() + 5 * 60 * 1000 || startAt.getTime() < lowerBound || (returnAt && (Number.isNaN(returnAt.getTime()) || returnAt.getTime() <= startAt.getTime() || returnAt.getTime() > Date.now() + 5 * 60 * 1000 || returnAt.getTime() < lowerBound))) {
+        if (!isActor(user) || Number.isNaN(startAt.getTime()) || startAt.getTime() > Date.now() + 5 * 60 * 1000 || startAt.getTime() < lowerBound || (returnAt && (Number.isNaN(returnAt.getTime()) || returnAt.getTime() <= startAt.getTime() || returnAt.getTime() > Date.now() + 5 * 60 * 1000 || returnAt.getTime() < lowerBound))) {
           return Response.json({ error: 'Choose a valid time for when we left and, if known, when we got back.' }, { status: 400 });
         }
         const bathroom = await this.getBathroomData();
@@ -1432,7 +1662,7 @@ export class QuestionNightRoom {
         const returnAt = hasEnd && body.returnAt ? new Date(body.returnAt) : null;
         const lowerBound = Date.now() - 10 * 365 * 24 * 60 * 60 * 1000;
         const badTime = time => !time || Number.isNaN(time.getTime()) || time.getTime() > Date.now() + 5 * 60 * 1000 || time.getTime() < lowerBound;
-        if (!['Chloe', 'Alex'].includes(user) || (hasStart && badTime(startAt)) || (hasEnd && badTime(returnAt)) || (hasStart && hasEnd && returnAt.getTime() <= startAt.getTime())) {
+        if (!isActor(user) || (hasStart && badTime(startAt)) || (hasEnd && badTime(returnAt)) || (hasStart && hasEnd && returnAt.getTime() <= startAt.getTime())) {
           return Response.json({ error: 'Choose a valid time for when we left and, if known, when we got back.' }, { status: 400 });
         }
         const bathroom = await this.getBathroomData();
@@ -1473,7 +1703,7 @@ export class QuestionNightRoom {
         const user = body.user;
         const action = body.eventAction === 'return' ? 'return' : body.eventAction === 'start' ? 'start' : '';
         const at = new Date(body.at || '');
-        if (!['Chloe', 'Alex'].includes(user) || !action || Number.isNaN(at.getTime()) || at.getTime() > Date.now() + 5 * 60 * 1000 || at.getTime() < Date.now() - 10 * 365 * 24 * 60 * 60 * 1000) {
+        if (!isActor(user) || !action || Number.isNaN(at.getTime()) || at.getTime() > Date.now() + 5 * 60 * 1000 || at.getTime() < Date.now() - 10 * 365 * 24 * 60 * 60 * 1000) {
           return Response.json({ error: 'Choose whether we stepped away or came back, and enter a valid recent date and time.' }, { status: 400 });
         }
         const bathroom = await this.getBathroomData();
@@ -1675,9 +1905,11 @@ export class QuestionNightRoom {
 
   async mutateTruthDare(body) {
     const data = await this.getTruthDareData();
-    const user = ['Chloe', 'Alex'].includes(body.user) ? body.user : '';
+    const user = isActor(body.user) ? body.user : '';
     if (!user) return Response.json({ error: 'Choose our own profile first' }, { status: 400 });
     if (body.operation === 'rules') {
+      // The rules are shared couple settings, not a per-person record.
+      if (user === 'dev') return Response.json({ error: 'Only Alex or Chloe can change our rules.' }, { status: 403 });
       const maxDaresInRow = Number(body.rules?.maxDaresInRow);
       const dareAfterTruths = Number(body.rules?.dareAfterTruths);
       if (!Number.isInteger(maxDaresInRow) || maxDaresInRow < 1 || maxDaresInRow > 10 || !Number.isInteger(dareAfterTruths) || dareAfterTruths < 1 || dareAfterTruths > 20) {
@@ -1690,7 +1922,7 @@ export class QuestionNightRoom {
       const mode = ['text', 'call', 'both'].includes(body.mode) ? body.mode : '';
       if (!prompt || !type || !mode) return Response.json({ error: 'Add a truth or dare and choose text, call, or both.' }, { status: 400 });
       if (data.customPrompts.length >= 300) return Response.json({ error: 'Our custom prompt list is full.' }, { status: 400 });
-      data.customPrompts.unshift({ id: crypto.randomUUID(), prompt, type, mode, author: user, assignedTo: user === 'Chloe' ? 'Alex' : 'Chloe', createdAt: new Date().toISOString() });
+      data.customPrompts.unshift({ id: crypto.randomUUID(), prompt, type, mode, author: user, assignedTo: user === 'dev' ? 'dev' : user === 'Chloe' ? 'Alex' : 'Chloe', createdAt: new Date().toISOString() });
     } else if (body.operation === 'remove-prompt') {
       const index = data.customPrompts.findIndex(item => item.id === body.id);
       if (index < 0) return Response.json({ error: 'Custom prompt not found.' }, { status: 404 });
@@ -1750,6 +1982,8 @@ export class QuestionNightRoom {
     } else if (body.operation === 'draw') {
       return Response.json({ error: 'Ask the other person to choose a prompt first.' }, { status: 400 });
     } else if (body.operation === 'clear-current') {
+      // The current prompt is shared — dev cannot clear the couple's.
+      if (user === 'dev') return Response.json({ error: 'Only Alex or Chloe can clear the current prompt.' }, { status: 403 });
       data.current = null;
     } else return Response.json({ error: 'Unknown Truth or Dare action.' }, { status: 400 });
 

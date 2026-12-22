@@ -567,7 +567,7 @@ if (typeof document !== 'undefined') {
 
     var user = 'Unknown';
     try { user = localStorage.getItem('charlotte-user') || 'Unknown'; } catch (e) {}
-    user = (user === 'Alex' || user === 'Chloe') ? user : 'Unknown';
+    user = (user === 'Alex' || user === 'Chloe' || user === 'dev') ? user : 'Unknown';
     var other = user === 'Alex' ? 'Chloe' : user === 'Chloe' ? 'Alex' : 'the other one';
 
     var today = perthToday();

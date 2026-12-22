@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Watch together — a shared YouTube queue and a shared "now playing"
 // state so Alex and Chloe can queue videos and watch them in sync.
 // Stored in data/watch-queue.json on GitHub, the same way the calendar
@@ -80,10 +82,6 @@ export function parseYouTubeId(input) {
     }
   }
   return null;
-}
-
-function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
 }
 
 // Look up a video title without any login, via YouTube's oEmbed
@@ -204,7 +202,7 @@ export async function onRequestPost(context) {
       if (existing) {
         return jsonResponse({ ok: true, duplicate: true, id: existing.id, queue: store.queue, nowPlaying: store.nowPlaying });
       }
-      const addedBy = normalizePerson(body.addedBy);
+      const addedBy = await resolveActor(request, env, body.addedBy);
       const title = (await fetchVideoTitle(videoId)) || videoId;
       const video = {
         id: newId(),
@@ -220,12 +218,20 @@ export async function onRequestPost(context) {
     } else if (action === 'watch') {
       const item = store.queue.find(v => v && v.id === body.id);
       if (!item) return jsonResponse({ error: 'Video not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && item.addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only mark its own videos watched' }, 403);
+      }
       item.watched = body.watched === true;
       message = `${item.watched ? 'Mark video watched' : 'Mark video unwatched'}: ${item.title}`;
       result = { id: item.id, watched: item.watched };
     } else if (action === 'remove') {
       const index = store.queue.findIndex(v => v && v.id === body.id);
       if (index === -1) return jsonResponse({ error: 'Video not found' }, 404);
+      const actor = await resolveActor(request, env, body.by);
+      if (actor === 'dev' && store.queue[index].addedBy !== 'dev') {
+        return jsonResponse({ error: 'The test login can only remove its own videos' }, 403);
+      }
       const removed = store.queue.splice(index, 1)[0];
       if (store.nowPlaying && store.nowPlaying.videoId === removed.videoId) {
         store.nowPlaying = null;
@@ -238,6 +244,12 @@ export async function onRequestPost(context) {
       if (!store.queue.some(v => v && v.videoId === videoId)) {
         return jsonResponse({ error: 'Video is not in the queue' }, 404);
       }
+      // Playing drives the shared now-playing state both of them
+      // watch in sync, so the test login may not drive it.
+      const actor = await resolveActor(request, env, body.updatedBy);
+      if (actor === 'dev') {
+        return jsonResponse({ error: 'The test login cannot drive shared playback' }, 403);
+      }
       const state = body.state === 'playing' ? 'playing' : 'paused';
       const position = Math.max(0, Number(body.position) || 0);
       store.nowPlaying = {
@@ -245,7 +257,7 @@ export async function onRequestPost(context) {
         state,
         position,
         updatedAt: new Date().toISOString(),
-        updatedBy: normalizePerson(body.updatedBy)
+        updatedBy: actor
       };
       message = `Watch together: ${state} ${videoId} at ${position}s`;
       result = { nowPlaying: store.nowPlaying };

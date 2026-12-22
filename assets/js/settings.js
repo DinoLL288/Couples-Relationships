@@ -346,6 +346,41 @@
     }
   }));
 
+  /* ---------- testing (dev login only) ---------- */
+  // The section stays hidden for Alex, Chloe and signed-out visitors;
+  // only the test login sees it, and only the test login can clear.
+  const devTestingGroup = $('devTestingGroup');
+  if (user === 'dev' && devTestingGroup) {
+    devTestingGroup.hidden = false;
+    const clearDevData = $('clearDevData');
+    const devClearStatus = $('devClearStatus');
+    clearDevData.addEventListener('click', (event) => whileDisabled(event.currentTarget, async () => {
+      const confirmed = await window.siteDialog.confirm('Remove everything the test login created — bucket-list items, notes, wishes, songs, photos in the gallery index, moods and check-ins? Nothing Alex or Chloe made is touched.', {
+        title: 'Clear my test data?',
+        confirmText: 'Clear it',
+        cancelText: 'Keep it',
+        danger: true
+      });
+      if (!confirmed) return;
+      devClearStatus.textContent = 'Clearing your test data…';
+      try {
+        const result = await postJson('/api/dev-clear', {}, 'Could not clear test data.');
+        const removed = result.removed || {};
+        const entries = Object.entries(removed);
+        const total = entries.reduce((sum, [, count]) => sum + count, 0);
+        const lines = [];
+        if (total === 0) lines.push('Nothing of yours to clear.');
+        else lines.push(`Cleared ${total} thing${total === 1 ? '' : 's'}: ` + entries.map(([store, count]) => `${store} (${count})`).join(', ') + '.');
+        const workerRemoved = result.worker && result.worker.removed ? Object.entries(result.worker.removed) : [];
+        if (workerRemoved.length) lines.push('Live room: ' + workerRemoved.map(([key, count]) => `${key} (${count})`).join(', ') + '.');
+        const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+        devClearStatus.textContent = lines.join(' ') + (warnings.length ? ' Notes: ' + warnings.join(' ') : '');
+      } catch (error) {
+        devClearStatus.textContent = error.message;
+      }
+    }));
+  }
+
   /* ---------- logout ---------- */
   $('logout').addEventListener('click', () => {
     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => {

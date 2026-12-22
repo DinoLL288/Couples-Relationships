@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Custom moods — emotions Alex and Chloe add themselves, with a
 // name and an emoji, saved forever and shared between both of them.
 // Stored in data/custom-moods.json on GitHub, the same way the journal
@@ -49,10 +51,6 @@ function newId() {
   return crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/custom-moods.json';
@@ -200,7 +198,7 @@ export async function onRequestPost(context) {
       if (store.moods.length >= MAX_MOODS) {
         return jsonResponse({ error: 'Too many custom moods already' }, 400);
       }
-      const author = normalizePerson(body.user);
+      const author = await resolveActor(request, env, body.user);
       const newMood = {
         id: newId(),
         emoji,
@@ -212,7 +210,9 @@ export async function onRequestPost(context) {
       message = `Add custom mood ${emoji} ${name} by ${author}`;
       result = { id: newMood.id, mood: newMood };
     } else if (action === 'delete') {
-      const user = normalizePerson(body.user);
+      // Only the person who added a mood can delete it — dev can
+      // only delete moods it added, never Alex's or Chloe's.
+      const user = await resolveActor(request, env, body.user);
       const index = store.moods.findIndex(m => m && m.id === body.id);
       if (index === -1) {
         return jsonResponse({ error: 'Mood not found' }, 404);

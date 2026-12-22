@@ -1,4 +1,6 @@
-const APART_AUTHORS = ['Chloe', 'Alex'];
+import { resolveActor } from './_gallery-auth.js';
+
+const APART_AUTHORS = ['Chloe', 'Alex', 'dev'];
 const MAX_ENTRIES = 200;
 
 async function getApart(env) {
@@ -115,7 +117,16 @@ export async function onRequestPost(context) {
 
       const target = entries[index];
       const author = target.author || '';
-      if (author && author !== 'Unknown' && author !== currentUser) {
+      const actor = await resolveActor(context.request, env, currentUser);
+      // The test login may only remove its own quiet days — never
+      // Alex's or Chloe's, and never ones without a saved author.
+      if (actor === 'dev' && author !== 'dev') {
+        return new Response(JSON.stringify({ error: 'The test login can only remove its own quiet days' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' }
+        });
+      }
+      if (author && author !== 'Unknown' && author !== actor) {
         return new Response(JSON.stringify({ error: 'We can only remove quiet days we added' }), {
           status: 403,
           headers: { 'content-type': 'application/json' }
@@ -160,9 +171,9 @@ export async function onRequestPost(context) {
       });
     }
 
-    const author = cleanText(input.author, 40);
+    const author = await resolveActor(context.request, env, input.author);
     if (!APART_AUTHORS.includes(author)) {
-      return new Response(JSON.stringify({ error: 'Quiet days must be added by Chloe or Alex' }), {
+      return new Response(JSON.stringify({ error: 'Quiet days must be added by Chloe, Alex or dev' }), {
         status: 400,
         headers: { 'content-type': 'application/json' }
       });

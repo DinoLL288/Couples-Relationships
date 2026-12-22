@@ -1,4 +1,6 @@
 
+import { getGalleryUser } from './_gallery-auth.js';
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -322,6 +324,10 @@ export async function onRequestPost(context) {
 
     const action = body.action || 'add';
 
+    // The signed-in user, when there is one. The test login's events
+    // are attributed to 'dev', and dev may only change events it added.
+    const sessionUser = await getGalleryUser(request, env);
+
     let message = '';
     let eventId = '';
     let repeatInfo = null;
@@ -392,7 +398,7 @@ export async function onRequestPost(context) {
         startTime: normalizeTime(event.startTime),
         endTime: normalizeTime(event.endTime),
         time: String(event.time || '').trim(),
-        author: String(event.author || 'Unknown'),
+        author: sessionUser || String(event.author || 'Unknown'),
         for: normalizeFor(event.for)
       };
       // The repeat spec itself is not stored on instances; the
@@ -470,6 +476,14 @@ export async function onRequestPost(context) {
 
       eventId = old.id || newId();
 
+      // The test login may only edit events it added itself.
+      const updateActor = sessionUser || String(event.author || '');
+      if (updateActor === 'dev' && old.author !== 'dev') {
+        return jsonResponse({
+          error: 'The test login can only edit its own events'
+        }, 403);
+      }
+
       // Optional move to a new date.
       let targetDate = date;
       if (body.newDate) {
@@ -491,7 +505,7 @@ export async function onRequestPost(context) {
         for: isValidFor(event.for)
           ? event.for
           : (isValidFor(old.for) ? old.for : 'both'),
-        editedBy: String(event.author || 'Unknown'),
+        editedBy: sessionUser || String(event.author || 'Unknown'),
         editedAt: new Date().toISOString()
       };
 
@@ -535,6 +549,16 @@ export async function onRequestPost(context) {
         return jsonResponse({
           error: 'Event not found'
         }, 404);
+      }
+
+      // The test login may only delete events it added itself. The
+      // actor comes from the session here because the delete request
+      // carries no author field.
+      const deleteActor = sessionUser || String(body.author || body.currentUser || '');
+      if (deleteActor === 'dev' && list[index].author !== 'dev') {
+        return jsonResponse({
+          error: 'The test login can only delete its own events'
+        }, 403);
       }
 
       const removed = list.splice(index, 1)[0];

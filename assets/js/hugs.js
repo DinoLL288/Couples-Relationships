@@ -274,16 +274,20 @@ if (typeof document !== 'undefined') {
         // Tell the other person through the site-wide notifications, so
         // they see the hug even when they are not on this page. A hug
         // already sent stays sent even if its notification is lost.
-        try {
-          await sendNotification({
-            kind: 'hug',
-            from: user,
-            to: other,
-            title: user + ' sent you a hug 🤗',
-            body: 'Tap to open hugs and hug them back.',
-            link: 'hugs.html'
-          });
-        } catch (e) {}
+        // The test login never notifies anyone: its hugs are for
+        // testing, not for pinging Alex.
+        if (user !== 'dev') {
+          try {
+            await sendNotification({
+              kind: 'hug',
+              from: user,
+              to: other,
+              title: user + ' sent you a hug 🤗',
+              body: 'Tap to open hugs and hug them back.',
+              link: 'hugs.html'
+            });
+          } catch (e) {}
+        }
       } catch (e) {
         setStatus('That hug got lost on the way — try again? (' + (e.message || 'network error') + ')');
       } finally {

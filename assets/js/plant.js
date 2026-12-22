@@ -62,7 +62,7 @@ export function normalizeState(raw, today) {
     state.totalWaters = Math.floor(raw.totalWaters);
   }
   if (raw.lastWatered && typeof raw.lastWatered === 'object') {
-    for (const person of ['Alex', 'Chloe']) {
+    for (const person of ['Alex', 'Chloe', 'dev']) {
       if (typeof raw.lastWatered[person] === 'string') state.lastWatered[person] = raw.lastWatered[person];
     }
   }
@@ -80,9 +80,11 @@ export function hasWateredToday(state, user, today) {
 export function wateredLine(state, today) {
   const alex = hasWateredToday(state, 'Alex', today);
   const chloe = hasWateredToday(state, 'Chloe', today);
-  if (alex && chloe) return 'Both of you watered today — the plant is very happy 💧💧';
-  if (alex) return 'Alex watered today — Chloe, your turn! 💧';
-  if (chloe) return 'Chloe watered today — Alex, your turn! 💧';
+  const dev = hasWateredToday(state, 'dev', today);
+  if (alex && chloe) return 'Both of you watered today — the plant is very happy 💧💧' + (dev ? ' (dev watered too)' : '');
+  if (alex) return 'Alex watered today — Chloe, your turn! 💧' + (dev ? ' (dev watered too)' : '');
+  if (chloe) return 'Chloe watered today — Alex, your turn! 💧' + (dev ? ' (dev watered too)' : '');
+  if (dev) return 'dev watered today — the plant is waiting for Alex and Chloe 🌱';
   return 'Nobody has watered yet today — the plant is waiting patiently 🌱';
 }
 

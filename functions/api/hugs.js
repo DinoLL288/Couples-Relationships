@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Send a hug — a little hug button Alex and Chloe share.
 // Tap the button and the other person sees a hug waiting for them
 // when they open the page. Stored in data/hugs.json on GitHub, the
@@ -44,7 +46,7 @@ function encodeContent(text) {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/hugs.json';
@@ -179,9 +181,9 @@ export async function onRequestPost(context) {
     const action = body.action || '';
 
     if (action === 'hug') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       if (user === 'Unknown') {
-        return jsonResponse({ error: 'Who is hugging? Sign in as Alex or Chloe first.' }, 400);
+        return jsonResponse({ error: 'Who is hugging? Sign in as Alex, Chloe or dev first.' }, 400);
       }
       store.state = applyHug(store.state, user);
       const sha = await saveStore(context, store, `Send a hug (${user})`);

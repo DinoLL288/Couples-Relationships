@@ -183,7 +183,7 @@ async function onListClick(ev) {
     });
     if (!confirmed) return;
     try {
-      const json = await api('remove', { id });
+      const json = await api('remove', { id, by: user });
       items = json.items || items;
       render();
     } catch (e) {

@@ -1,3 +1,5 @@
+import { resolveActor } from './_gallery-auth.js';
+
 // Our plant — a little plant Alex and Chloe grow together.
 // Each of them can water it once a day; every water helps it grow
 // through its stages, from a tiny seed to tall and sunny.
@@ -46,7 +48,7 @@ function encodeContent(text) {
 }
 
 function normalizePerson(value) {
-  return value === 'Alex' || value === 'Chloe' ? value : 'Unknown';
+  return value === 'Alex' || value === 'Chloe' || value === 'dev' ? value : 'Unknown';
 }
 
 const STORE_PATH = 'data/plant.json';
@@ -85,7 +87,7 @@ export function normalizeState(raw) {
     state.totalWaters = Math.floor(raw.totalWaters);
   }
   if (raw.lastWatered && typeof raw.lastWatered === 'object') {
-    for (const person of ['Alex', 'Chloe']) {
+    for (const person of ['Alex', 'Chloe', 'dev']) {
       if (typeof raw.lastWatered[person] === 'string') {
         state.lastWatered[person] = raw.lastWatered[person];
       }
@@ -211,9 +213,9 @@ export async function onRequestPost(context) {
     let message = '';
 
     if (action === 'water') {
-      const user = normalizePerson(body.user);
+      const user = await resolveActor(request, env, body.user);
       if (user === 'Unknown') {
-        return jsonResponse({ error: 'Who is watering? Sign in as Alex or Chloe first.' }, 400);
+        return jsonResponse({ error: 'Who is watering? Sign in as Alex, Chloe or dev first.' }, 400);
       }
       if (!canWaterToday(store.state, user, today)) {
         return jsonResponse({ error: 'Already watered today — come back tomorrow' }, 400);
@@ -221,6 +223,12 @@ export async function onRequestPost(context) {
       store.state = applyWater(store.state, user, today);
       message = `Water the plant (${user})`;
     } else if (action === 'rename') {
+      // Renaming is shared: it renames the couple's plant for both
+      // of them, so the test login may not do it.
+      const user = await resolveActor(request, env, body.user);
+      if (user === 'dev') {
+        return jsonResponse({ error: 'The test login cannot rename the plant' }, 403);
+      }
       const name = String(body.name || '').trim();
       if (!isValidName(name)) {
         return jsonResponse({ error: 'Give the plant a name, up to 30 characters' }, 400);
