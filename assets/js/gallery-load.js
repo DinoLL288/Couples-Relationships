@@ -72,6 +72,51 @@ export function markPhotosWithoutUrlsGone(photos) {
 }
 
 // ---------------------------------------------------------------------------
+// The date a photo was taken
+// ---------------------------------------------------------------------------
+
+// The real time a photo was taken, from its own metadata (Google Photos
+// mediaMetadata.creationTime), falling back to when it was uploaded,
+// then to the millisecond stamp some file names carry. Google Photos
+// usually knows the taken time — including for many screenshots and
+// downloads — but not always, so a photo without a usable taken time
+// falls back to the upload time instead of showing no date at all.
+export function photoDate(photo) {
+  if (photo?.takenAt && !Number.isNaN(Date.parse(photo.takenAt))) {
+    return new Date(photo.takenAt);
+  }
+  if (photo?.uploadedAt && !Number.isNaN(Date.parse(photo.uploadedAt))) {
+    return new Date(photo.uploadedAt);
+  }
+  const stamp = Number((photo?.name || '').match(/^(\d{13})-/)?.[1]);
+  return stamp ? new Date(stamp) : null;
+}
+
+// Newest first by the time a photo was taken (see photoDate), so a list
+// sorted before Google Photos has resolved its taken times can be
+// re-sorted after they land and the order follows the taken time.
+export function compareByPhotoDateDesc(a, b) {
+  return (photoDate(b)?.getTime() || 0) - (photoDate(a)?.getTime() || 0);
+}
+
+// The month a photo belongs under, in Australia/Perth time — the same
+// clock the gallery's tile, lightbox and heading dates render in. A
+// photo taken near a month boundary (late on the 30th/31st UTC, already
+// the 1st in Perth) groups under the month its tile actually shows,
+// not the month the device's own timezone would put it in.
+const perthMonthFormat = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit',
+});
+
+export function photoGroupKey(photo) {
+  const date = photoDate(photo);
+  if (!date) return 'undated';
+  const year = perthMonthFormat.formatToParts(date).find(part => part.type === 'year')?.value;
+  const month = perthMonthFormat.formatToParts(date).find(part => part.type === 'month')?.value;
+  return year && month ? `${year}-${month}` : 'undated';
+}
+
+// ---------------------------------------------------------------------------
 // Entries for a just-uploaded photo
 // ---------------------------------------------------------------------------
 
@@ -81,7 +126,7 @@ export function markPhotosWithoutUrlsGone(photos) {
 // per album, with the image address Google already gave us for this
 // photo, so its tile shows straight away and nothing else on the page
 // has to load again.
-export function buildUploadedPhotoEntries({ photoId, mediaItemId, baseUrl, fileName, size, contentType, uploadedBy, uploadedAt, width, height, albums }) {
+export function buildUploadedPhotoEntries({ photoId, mediaItemId, baseUrl, fileName, size, contentType, uploadedBy, uploadedAt, takenAt, width, height, albums }) {
   const name = String(fileName || 'memory')
     .replace(/[\\/\u0000-\u001f]/g, '')
     .trim()
@@ -95,6 +140,7 @@ export function buildUploadedPhotoEntries({ photoId, mediaItemId, baseUrl, fileN
     albums: [...list],
     uploadedBy: uploadedBy || 'Unknown',
     uploadedAt: uploadedAt || new Date().toISOString(),
+    takenAt: takenAt && !Number.isNaN(Date.parse(takenAt)) ? takenAt : null,
     caption: '',
     width: Number(width) || null,
     height: Number(height) || null,
@@ -141,6 +187,13 @@ export async function resolveGooglePhotoUrls(fetchImpl, token, photosToResolve, 
       byMediaId.get(media.id)?.forEach(copy => {
         copy.url = `${media.baseUrl}=w400-h400`;
         copy.fullUrl = `${media.baseUrl}=d`;
+        // Google knows when the photo was actually taken: mediaMetadata
+        // carries the camera's own time, so existing photos pick it up
+        // here from the listing without needing a re-upload. A photo
+        // without a usable taken time keeps falling back to its upload
+        // time (see photoDate).
+        const takenAt = media.mediaMetadata?.creationTime;
+        if (takenAt && !Number.isNaN(Date.parse(takenAt))) copy.takenAt = takenAt;
       });
     }
     // A result with no mediaItem belongs to the photo asked for at the
