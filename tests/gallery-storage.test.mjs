@@ -116,13 +116,14 @@ test('repeatable migration seeds preserve originals and do not duplicate records
   assert.equal((await list.json()).photos.length, 1);
 });
 
-test('login attempts are rate limited per profile and time window', async () => {
+test('login attempts are no longer rate limited (lockout removed 2026-12-22)', async () => {
   const storage = new Map();
   const ctx = makeContext(storage);
   const room = new QuestionNightRoom(ctx, { GALLERY_INTERNAL_SECRET: internalSecret });
   const attempt = () => room.fetch(new Request('https://room.internal/internal/gallery', { method: 'POST', headers: { 'content-type': 'application/json', 'x-gallery-internal-secret': internalSecret }, body: JSON.stringify({ action: 'attempt-login', ip: '192.0.2.10', user: 'Alex', success: false }) }));
-  for (let index = 0; index < 8; index++) assert.equal((await (await attempt()).json()).allowed, true);
-  assert.equal((await (await attempt()).json()).allowed, false);
+  // The worker no longer handles attempt-login at all — it is an
+  // unknown action now, so no lockout can ever trigger.
+  for (let index = 0; index < 10; index++) assert.equal((await attempt()).status, 400);
 });
 
 test('the shared safe requires sign-in and a same-origin request', async () => {
