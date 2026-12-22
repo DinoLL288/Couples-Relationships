@@ -22,8 +22,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of pages) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=5/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=5 exactly once`,
+      (html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=6 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
@@ -147,7 +147,7 @@ test('shared game scripts are unchanged: bouncy balls and emoji rain', () => {
 
 test('no service-worker cache bump: no precached Slice 11 script changed', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v48'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"),
     'service worker cache should stay v47');
   assert.ok(!sw.includes('ball-course.js') && !sw.includes('hangman.js')
     && !sw.includes('would-you-rather.js') && !sw.includes('ui-bouncy-balls.js')

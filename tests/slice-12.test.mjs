@@ -26,8 +26,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of pages) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=5/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=5 exactly once`,
+      (html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=6 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
@@ -88,7 +88,7 @@ test('presence stays music-only: no online reporting anywhere in it', () => {
 
 test('no service-worker cache bump: no precached Slice 12 script changed', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v48'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"),
     'service worker cache is v48');
   assert.ok(!sw.includes('watch-together.js') && !sw.includes('whiteboard.js')
     && !sw.includes('whiteboard-shapes.js'),

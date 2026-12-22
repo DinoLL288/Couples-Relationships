@@ -667,7 +667,7 @@ html body #special-date-reminder { bottom: calc(12px + env(safe-area-inset-botto
 
 /* Hero */
 .page-hub .hub-hero { position: relative; display: grid; place-items: center; min-height: 460px; padding: 96px 22px 64px; overflow: hidden; color: #fff; text-align: center; background: #16324a; }
-.page-hub .hub-hero-photo { position: absolute; inset: 0; background: linear-gradient(180deg, #f6d9e8, #fdeef4); }
+.page-hub .hub-hero-photo { position: absolute; inset: 0; background-color: #f6d9e8; background-image: url(/assets/images/alex-chloe-banner.jpg?v=1); background-size: cover; background-position: 50% 25%; }
 .page-hub .hub-hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,40,58,.55) 0%, rgba(18,40,58,.62) 55%, rgba(18,40,58,.82) 100%); }
 .page-hub .hub-hero-inner { position: relative; width: min(560px, 100%); }
 .page-hub .hub-hero .eyebrow { color: #ecd7a0; font-size: 1rem; font-family: var(--font-display); font-style: italic; font-weight: 400; }
@@ -675,7 +675,7 @@ html body #special-date-reminder { bottom: calc(12px + env(safe-area-inset-botto
 .page-hub .hub-hero .word { display: inline-block; }
 .page-hub .hub-hero-sub { max-width: 34ch; margin: 0 auto 30px; color: rgba(255,255,255,.9); font-size: 1.05rem; line-height: 1.6; }
 .page-hub .together-since { margin: 16px 0 0; color: rgba(255,255,255,.78); font-size: .9rem; }
-@media (max-width: 700px) { .page-hub .hub-hero-photo { background-image: linear-gradient(180deg, #f6d9e8, #fdeef4); } }
+@media (max-width: 700px) { .page-hub .hub-hero-photo { background-position: 62% 25%; } }
 @media (min-width: 860px) { .page-hub .hub-hero { min-height: 520px; } }
 
 /* Hero animation. html.hero-paused is set by hub-shell.js while the tab is hidden. */

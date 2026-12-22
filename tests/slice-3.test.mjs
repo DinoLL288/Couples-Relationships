@@ -14,24 +14,24 @@ test('the slice pages load the new scripts and the v5 bundle', () => {
   assert.ok(hub.includes('assets/js/hub-shell.js?v=1'), 'hub does not load hub-shell.js?v=1');
   assert.ok(hub.includes('assets/js/together.js?v=3'), 'hub does not load together.js?v=3');
   assert.ok(hub.includes('assets/js/hub-pins.js?v=4'), 'hub does not load hub-pins.js?v=4');
-  assert.ok(hub.includes('assets/css/site-bundle.css?v=5'), 'hub does not load the v5 bundle');
+  assert.ok(hub.includes('assets/css/site-bundle.css?v=6'), 'hub does not load the v5 bundle');
   assert.ok(read('login.html').includes('assets/js/login.js?v=1'), 'login does not load login.js?v=1');
-  assert.ok(read('login.html').includes('assets/css/site-bundle.css?v=5'), 'login does not load the v5 bundle');
+  assert.ok(read('login.html').includes('assets/css/site-bundle.css?v=6'), 'login does not load the v5 bundle');
   assert.ok(read('profile.html').includes('assets/js/settings.js?v=1'), 'settings does not load settings.js?v=1');
-  assert.ok(read('profile.html').includes('assets/css/site-bundle.css?v=5'), 'settings does not load the v5 bundle');
+  assert.ok(read('profile.html').includes('assets/css/site-bundle.css?v=6'), 'settings does not load the v5 bundle');
   for (const page of ['about.html', 'privacy.html', 'terms.html', 'offline.html']) {
-    assert.ok(read(page).includes('assets/css/site-bundle.css?v=5'), `${page} does not load the v5 bundle`);
+    assert.ok(read(page).includes('assets/css/site-bundle.css?v=6'), `${page} does not load the v5 bundle`);
   }
 });
 
 test('the service worker precaches the new slice files on cache v41', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v48'"), 'service worker cache is v48');
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"), 'service worker cache is v48');
   for (const entry of ['/assets/js/hub-shell.js?v=1', '/assets/js/login.js?v=1',
     '/assets/js/settings.js?v=1', '/assets/js/site-reminders.js?v=2',
     '/assets/js/together.js?v=3', '/assets/js/last-known.js?v=3',
     '/assets/js/avatar.js?v=8', '/assets/js/site-shell.js?v=16',
-    '/assets/css/site-bundle.css?v=5']) {
+    '/assets/css/site-bundle.css?v=6']) {
     assert.ok(sw.includes(`'${entry}'`), `precache is missing ${entry}`);
   }
 });

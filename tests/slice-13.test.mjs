@@ -25,8 +25,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of ['question-night.html', 'four-in-a-row.html']) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=5/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=5 exactly once`,
+      (html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=6 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
@@ -105,7 +105,7 @@ test('story page keeps its ids and bumped solo script', () => {
 
 test('no service-worker cache bump: no precached Slice 13 script changed', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v48'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"),
     'service worker cache is v48');
   assert.ok(!sw.includes('four-in-a-row.js') && !sw.includes('story.js'),
     'no Slice 13 script should be precached');

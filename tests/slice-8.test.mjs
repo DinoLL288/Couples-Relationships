@@ -21,8 +21,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of pages) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=5/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=5 exactly once`,
+      (html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=6 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
@@ -123,7 +123,7 @@ test('bumped Slice 8 scripts are wired in their pages', () => {
 
 test('service worker cache was bumped and precaches the new scripts', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v48'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v49'"),
     'service worker cache is v48 (precached gallery scripts changed)');
   for (const entry of [
     '/assets/js/gallery.js?v=13', '/assets/js/gallery-load.js?v=6',

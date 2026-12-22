@@ -30,8 +30,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of pages) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=5/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=5 exactly once`,
+      (html.match(/site-bundle\.css\?v=6/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=6 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
