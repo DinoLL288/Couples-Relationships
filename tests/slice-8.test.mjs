@@ -69,8 +69,8 @@ test('gallery script imports the bumped helpers and talks to the same APIs', () 
     'gallery.js should import google-photos-token.js?v=1');
   assert.ok(js.includes("from './photo-stickers.js?v=4'"),
     'gallery.js should import photo-stickers.js?v=4');
-  assert.ok(js.includes("from './gallery-load.js?v=6'"),
-    'gallery.js should import gallery-load.js?v=6');
+  assert.ok(js.includes("from './gallery-load.js?v=7'"),
+    'gallery.js should import gallery-load.js?v=7');
   assert.ok(js.includes("localStorage.getItem('charlotte-user')"),
     'gallery.js should still read charlotte-user');
   for (const api of ['/api/gallery', '/api/google-auth', '/api/youtube-videos',
