@@ -21,7 +21,7 @@ The public GitHub repository contains the previous browser-side login values in 
 
 The private bucket has the rules from [`b2-cors.json`](../b2-cors.json) configured for the **S3-compatible API**. The rule permits only browser `PUT` uploads from:
 
-- `https://chole-and-alex.pages.dev`
+- `https://chloe-and-alex.pages.dev`
 - `http://localhost:8788`
 
 The browser displays private photos with temporary signed GET URLs in `<img>` elements, which do not require cross-origin JavaScript access. No public-read ACL or public bucket setting is needed.

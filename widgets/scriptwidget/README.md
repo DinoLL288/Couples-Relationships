@@ -16,7 +16,7 @@ Each widget is a ScriptWidget Package 2.0 folder with two files:
   `com.charlotte-site.bathroom-widget`.
 
 The `widget.json` in each folder declares the `network` permission and
-the `chole-and-alex.pages.dev` host — without those, the fetch of the
+the `chloe-and-alex.pages.dev` host — without those, the fetch of the
 tracker summary is blocked. The scripts use only baseline ScriptWidget
 features (`fetch`, `vstack`/`hstack`/`text`/`spacer`, `linkurl`,
 `$getenv("widget-size")`), so no minimum runtime version is declared.

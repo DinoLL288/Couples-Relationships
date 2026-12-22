@@ -96,7 +96,7 @@ function entry(overrides) {
     id: 'e1',
     title: 'Our songs',
     description: 'Dedicate songs to each other.',
-    testUrl: 'https://idea-our-songs.chole-and-alex.pages.dev/',
+    testUrl: 'https://idea-our-songs.chloe-and-alex.pages.dev/',
     status: 'testing',
     addedAt: '2026-12-20T00:20:00+08:00',
     ...(overrides || {})
@@ -115,7 +115,7 @@ test('GET returns the stored entries with their test links and statuses, and no 
     const json = await res.json();
     assert.equal(res.status, 200);
     assert.equal(json.entries.length, 2);
-    assert.equal(json.entries[0].testUrl, 'https://idea-our-songs.chole-and-alex.pages.dev/');
+    assert.equal(json.entries[0].testUrl, 'https://idea-our-songs.chloe-and-alex.pages.dev/');
     assert.equal(json.entries[0].status, 'testing');
     assert.equal(json.entries[1].status, 'done');
     assert.equal(json.sha, undefined);

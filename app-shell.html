@@ -13,12 +13,12 @@
   <script>
     // Preview-only login bypass (same gate as assets/js/site-shell-guard.js):
     // on Cloudflare Pages preview hostnames other than the live
-    // chole-and-alex.pages.dev, sign in locally as Alex so the preview can be
+    // chloe-and-alex.pages.dev, sign in locally as Alex so the preview can be
     // reviewed without login secrets. Live site behaviour is unchanged.
     (function () {
       try {
         var h = location.hostname || '';
-        if (h !== 'chole-and-alex.pages.dev' && h.endsWith('.pages.dev') && !localStorage.getItem('charlotte-user')) {
+        if (h !== 'chloe-and-alex.pages.dev' && h.endsWith('.pages.dev') && !localStorage.getItem('charlotte-user')) {
           localStorage.setItem('charlotte-user', 'Alex');
         }
       } catch (e) {}

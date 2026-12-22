@@ -4,7 +4,7 @@ One feature = one page + one script + (optionally) one API endpoint + one nav en
 
 > **Confirmed against the Slice 1 foundation** (branch `rebuild/site-v2`). The
 > folder names, router format and shared helper names below are the real ones.
-> The branch preview — https://rebuild-site-v2.chole-and-alex.pages.dev/ — **is
+> The branch preview — https://rebuild-site-v2.chloe-and-alex.pages.dev/ — **is
 > the staging**. There is no separate staging Pages project.
 
 ---

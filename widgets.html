@@ -254,7 +254,7 @@
     <section class="panel" id="install-command">
       <h2>Put them on another Mac with one command</h2>
       <p>To get the same two widgets on another Mac — Chloe's, say — open <strong>Terminal</strong> on that Mac and paste this one command. It installs Übersicht if it is not there, downloads both widgets from this site, sets them up for the named person, and opens Übersicht so they appear on the desktop.</p>
-      <p><code>curl -fsSL https://chole-and-alex.pages.dev/widgets/ubersicht/install.sh -o /tmp/charlotte-widgets.sh &amp;&amp; bash /tmp/charlotte-widgets.sh Chloe</code></p>
+      <p><code>curl -fsSL https://chloe-and-alex.pages.dev/widgets/ubersicht/install.sh -o /tmp/charlotte-widgets.sh &amp;&amp; bash /tmp/charlotte-widgets.sh Chloe</code></p>
       <p class="note">Change <code>Chloe</code> at the end to <code>Alex</code> to set them up for Alex instead. The name only ever controls whose own check-ins and moods the widgets log — taps can never flip the other person's. After it runs, set the interaction shortcut and allow Accessibility in Übersicht Preferences, just like above.</p>
     </section>
     <section class="panel">
@@ -269,12 +269,12 @@
       <p class="note">Widgets refresh on your device's own schedule, so they can be a little behind — tapping one always opens the latest on the site.</p>
       <details>
         <summary>No Pro key? Build it by hand (free)</summary>
-        <p>Add a KWGT widget, tap it to open the editor, add a <strong>global text variable</strong> called <strong>API_URL</strong> with the value <code>https://chole-and-alex.pages.dev/api/trackers</code>, then add text items with these formulas (repeat for Alex by swapping the name):</p>
+        <p>Add a KWGT widget, tap it to open the editor, add a <strong>global text variable</strong> called <strong>API_URL</strong> with the value <code>https://chloe-and-alex.pages.dev/api/trackers</code>, then add text items with these formulas (repeat for Alex by swapping the name):</p>
         <p><strong>Mood emoji</strong> — <code>$if(wg(gv(API_URL), json, .mood.Chloe.emoji)="", "—", wg(gv(API_URL), json, .mood.Chloe.emoji))$</code></p>
         <p><strong>Mood detail</strong> — <code>$if(wg(gv(API_URL), json, .mood.Chloe.emoji)="", "Not logged yet", wg(gv(API_URL), json, .mood.Chloe.label) + if(wg(gv(API_URL), json, .mood.Chloe.intensity)="", "", " · " + wg(gv(API_URL), json, .mood.Chloe.intensity) + "/5") + if(wg(gv(API_URL), json, .mood.Chloe.time)="", "", " · " + tf(wg(gv(API_URL), json, .mood.Chloe.time))))$</code></p>
         <p><strong>Bathroom emoji</strong> — <code>$if(wg(gv(API_URL), json, .bathroom.Chloe.startedAt)="", "✅", "🚻")$</code></p>
         <p><strong>Bathroom detail</strong> — <code>$if(wg(gv(API_URL), json, .bathroom.Chloe.startedAt)="", "Back" + if(wg(gv(API_URL), json, .bathroom.Chloe.today)="", "", " · " + wg(gv(API_URL), json, .bathroom.Chloe.today) + " today"), "Away · " + tf(wg(gv(API_URL), json, .bathroom.Chloe.startedAt)) + if(wg(gv(API_URL), json, .bathroom.Chloe.today)="", "", " · " + wg(gv(API_URL), json, .bathroom.Chloe.today) + " today"))$</code></p>
-        <p>For the tap, open the widget's root layer → <strong>Touch</strong> → set a single tap to open the URL: <code>https://chole-and-alex.pages.dev/mood.html</code> for the mood widget, or <code>https://chole-and-alex.pages.dev/bathroom.html?toggle=Alex</code> for the bathroom one.</p>
+        <p>For the tap, open the widget's root layer → <strong>Touch</strong> → set a single tap to open the URL: <code>https://chloe-and-alex.pages.dev/mood.html</code> for the mood widget, or <code>https://chloe-and-alex.pages.dev/bathroom.html?toggle=Alex</code> for the bathroom one.</p>
       </details>
     </section>
     <section class="panel">

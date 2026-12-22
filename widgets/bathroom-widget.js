@@ -2,7 +2,7 @@
 //
 // Shows who's away right now and today's bathroom counts for Chloe
 // & Alex, from the site's public tracker summary:
-//   https://chole-and-alex.pages.dev/api/trackers
+//   https://chloe-and-alex.pages.dev/api/trackers
 //
 // SETUP (iPhone / iPad):
 //   1. Install "Scriptable" free from the App Store.
@@ -17,8 +17,8 @@
 // of this widget are in widgets/scriptwidget/ instead, written for the
 // free ScriptWidget app. See widgets.html on the site.
 
-const API_URL = 'https://chole-and-alex.pages.dev/api/trackers';
-const BATHROOM_PAGE = 'https://chole-and-alex.pages.dev/bathroom.html';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
+const BATHROOM_PAGE = 'https://chloe-and-alex.pages.dev/bathroom.html';
 
 const NAVY = new Color('#0d2c44');
 const GOLD = new Color('#f6d365');

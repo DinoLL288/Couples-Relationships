@@ -19,7 +19,7 @@ iPhone/iPad and Mac versions.
    import someone else's preset — but the free app has the full editor,
    so you can build the same widget by hand with the formulas on
    `widgets.html` (a global text variable `API_URL` holding
-   `https://chole-and-alex.pages.dev/api/trackers`, then text items using
+   `https://chloe-and-alex.pages.dev/api/trackers`, then text items using
    `wg()` — see "How the presets work" below).
 3. Download the `.kwgt` file from the site and move it into the
    `Kustom/widgets` folder on the phone (or in KWGT: Load Preset →
@@ -40,7 +40,7 @@ preview mocks for the preset picker — KWGT draws the real widget).
 `preset.json` is a flat list of modules on a 960×300 canvas, positioned
 relative to the canvas centre (the default KWGT anchor):
 
-- A text global `API_URL` (`https://chole-and-alex.pages.dev/api/trackers`).
+- A text global `API_URL` (`https://chloe-and-alex.pages.dev/api/trackers`).
 - Text modules that fetch with KWGT's `wg()` function and its `json`
   filter, e.g. `$wg(gv(API_URL), json, .mood.Chloe.emoji)$`. The
   detail lines combine fields with `if()` and show how long ago with
@@ -95,4 +95,4 @@ validated structurally, not by loading them in the app:
 The `/api/trackers` endpoint returns 503 on branch previews (the
 question-room binding is production-only), so the widgets only show
 data against the live site — that's expected, and it's why the presets
-point at `chole-and-alex.pages.dev` rather than a preview URL.
+point at `chloe-and-alex.pages.dev` rather than a preview URL.
