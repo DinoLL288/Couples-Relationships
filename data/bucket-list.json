@@ -1,3 +1,13 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "b4ca3f5d-d14c-4af8-a477-9ecc65939f2e",
+      "text": "Watch the sunrise at the beach — rename test",
+      "addedBy": "Alex",
+      "addedAt": "2026-12-22T12:50:48.004Z",
+      "done": false,
+      "doneAt": null,
+      "doneBy": "Unknown"
+    }
+  ]
 }
