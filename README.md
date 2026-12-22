@@ -2,7 +2,7 @@
 
 A little site for Alex and Chloe. Now split into a hub with multiple sections.
 
-**Live Site:** not deployed yet — this copy was cleaned of the original couple's photos, messages and data on 2026-12-20, and still needs its own Cloudflare Pages project, Worker and secrets before it goes live. The Pages project will be `couples-relationships` (https://couples-relationships.pages.dev) once created.
+**Live Site:** not deployed yet — this copy was cleaned of the original couple's photos, messages and data on 2026-12-20, and still needs its own Cloudflare Pages project, Worker and secrets before it goes live. The Pages project is `chole-and-alex` (https://chole-and-alex.pages.dev) on the ARTCAT Cloudflare account; the first deploy is pending the question-room Worker.
 
 **Site login:** Alex and Chloe sign in with their own passwords, stored as the Cloudflare Pages secrets `ALEX_LOGIN_PASSWORD` and `CHLOE_LOGIN_PASSWORD` — never in this repo.
 
@@ -59,7 +59,7 @@ The real-time features use a small Cloudflare Durable Object Worker alongside th
 
 1. From the repository root, deploy the room Worker with `npx wrangler deploy --config question-room-worker/wrangler.toml`.
 2. The root `wrangler.toml` defines the production `QUESTION_ROOM` binding for the `couples-relationships-question-room` Worker.
-3. Deploy the Pages project with `npx wrangler pages deploy . --project-name couples-relationships --branch main` so the binding is attached to the Functions.
+3. Deploy the Pages project with `npx wrangler pages deploy . --project-name chole-and-alex --branch main` so the binding is attached to the Functions.
 
 The GitHub-connected Pages project must also keep the build command `npm ci --omit=dev`. Pages Functions import `@aws-sdk/*` and `@xmldom/xmldom`; without an install step the build fails with "Could not resolve" errors.
 
@@ -87,7 +87,7 @@ In your own Google Cloud project, for the website's OAuth web client (create a n
 
 1. Enable **Photos Library API** (done). Without it, uploads fail with a misleading browser CORS error.
 2. In OAuth consent **Data Access**, add `https://www.googleapis.com/auth/photoslibrary.appendonly` and `https://www.googleapis.com/auth/photoslibrary.readonly.appcreateddata`.
-3. Confirm the OAuth web client has `https://couples-relationships.pages.dev` as an authorized JavaScript origin. Add the exact local development origin too if testing locally.
+3. Confirm the OAuth web client has `https://chole-and-alex.pages.dev` as an authorized JavaScript origin. Add the exact local development origin too if testing locally.
 4. If the consent screen is in **Testing**, add the shared Google Photos account as a test user. Google may require app verification before wider production access to Photos scopes.
 5. In both browsers, sign in to the same shared Google Photos account on the gallery page and choose **Connect our shared Google Photos**. Google access tokens expire, so reconnect when the page asks.
 

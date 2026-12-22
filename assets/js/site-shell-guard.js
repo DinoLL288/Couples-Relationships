@@ -11,7 +11,7 @@
 // ---------- 1. Preview-only login bypass ----------
 // Preview deployments do not get the production login secrets, so
 // /api/auth/login always answers 503 there. On preview hostnames only
-// — any *.pages.dev hostname EXCEPT the live couples-relationships.pages.dev —
+// — any *.pages.dev hostname EXCEPT the live chole-and-alex.pages.dev —
 // sign in locally as Alex so the preview can be reviewed without a
 // password. This only sets the client-side flag the pages check; it
 // does not issue a server session, touch the login API, or change
@@ -19,7 +19,7 @@
 (function () {
   try {
     var host = location.hostname || '';
-    var isPreview = host !== 'couples-relationships.pages.dev' && host.endsWith('.pages.dev');
+    var isPreview = host !== 'chole-and-alex.pages.dev' && host.endsWith('.pages.dev');
     window.__couplesPreviewBypass = isPreview;
     if (isPreview && !localStorage.getItem('charlotte-user')) {
       localStorage.setItem('charlotte-user', 'Alex');

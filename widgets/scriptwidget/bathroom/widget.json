@@ -4,7 +4,7 @@
   "id": "com.charlotte-site.bathroom-widget",
   "name": "Bathroom",
   "networkDomains": [
-    "couples-relationships.pages.dev"
+    "chole-and-alex.pages.dev"
   ],
   "permissions": [
     "network"

@@ -1,7 +1,7 @@
 [
   {
     "AllowedOrigins": [
-      "https://couples-relationships.pages.dev",
+      "https://chole-and-alex.pages.dev",
       "http://localhost:8788"
     ],
     "AllowedMethods": ["PUT", "GET"],

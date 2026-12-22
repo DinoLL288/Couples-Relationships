@@ -4,7 +4,7 @@
   "id": "com.charlotte-site.mood-widget",
   "name": "Mood",
   "networkDomains": [
-    "couples-relationships.pages.dev"
+    "chole-and-alex.pages.dev"
   ],
   "permissions": [
     "network"
