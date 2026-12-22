@@ -54,6 +54,12 @@ test('gallery sessions reject missing, modified, and unknown-user tokens', async
   assert.equal(await getGalleryUser(new Request('https://couples-relationships.pages.dev', { headers: { cookie: `gallery_session=${stranger}` } }), { GALLERY_SESSION_SECRET: sessionSecret }), null);
 });
 
+test('gallery sessions accept the dev test login', async () => {
+  const dev = await issueSession('dev', sessionSecret);
+  const request = new Request('https://couples-relationships.pages.dev/api/gallery', { headers: { cookie: `gallery_session=${dev}` } });
+  assert.equal(await getGalleryUser(request, { GALLERY_SESSION_SECRET: sessionSecret }), 'dev');
+});
+
 test('private gallery APIs reject unauthenticated requests before storage access', async () => {
   const context = { request: new Request('https://couples-relationships.pages.dev/api/gallery'), env: {} };
   assert.equal((await galleryGet(context)).status, 401);

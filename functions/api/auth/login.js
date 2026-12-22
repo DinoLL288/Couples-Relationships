@@ -1,6 +1,9 @@
 import { cookieHeader, issueSession, json, readJsonLimited, roomRequest, sameOrigin } from '../_gallery-auth.js';
 
-const VALID_USERS = ['Alex', 'Chloe'];
+// 'dev' is Luke's own test login (password from DEV_LOGIN_PASSWORD).
+// It can sign in and look around; partner-only actions still require
+// Alex or Chloe, because the site's data is keyed to the two of them.
+const VALID_USERS = ['Alex', 'Chloe', 'dev'];
 
 async function sameSecret(left, right) {
   const encode = value => new TextEncoder().encode(value);
@@ -19,7 +22,7 @@ export async function onRequestPost({ request, env }) {
   try { body = await readJsonLimited(request, 4096); } catch { return json({ error: 'Enter a valid username and password.' }, 400); }
   const user = VALID_USERS.includes(body.user) ? body.user : '';
   const password = typeof body.password === 'string' ? body.password.slice(0, 256) : '';
-  const expected = user === 'Alex' ? env.ALEX_LOGIN_PASSWORD : user === 'Chloe' ? env.CHLOE_LOGIN_PASSWORD : '';
+  const expected = user === 'Alex' ? env.ALEX_LOGIN_PASSWORD : user === 'Chloe' ? env.CHLOE_LOGIN_PASSWORD : user === 'dev' ? env.DEV_LOGIN_PASSWORD : '';
   const valid = Boolean(expected && password && await sameSecret(password, expected));
   const limiter = await roomRequest(env, { action: 'attempt-login', ip, user: user || 'unknown', success: valid });
   if (!limiter.ok) return json({ error: 'Login is temporarily unavailable.' }, 503);
