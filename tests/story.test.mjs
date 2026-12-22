@@ -14,15 +14,15 @@ import {
   buildShareText
 } from '../assets/js/story.js';
 
-// Wednesday 21 Jan 2027 — 32 days after 20 Dec 2026 (the placeholder).
+// Wednesday 21 Jan 2027 — 709 days after 11 Feb 2025, when they started dating.
 function now() {
   return new Date(2027, 0, 21, 12, 0, 0);
 }
 
-test('days together counts from 20 Dec 2026', () => {
-  assert.equal(daysTogether(now()), 32);
-  assert.equal(daysTogether(new Date(2026, 11, 20, 12, 0, 0)), 0);
-  assert.equal(daysTogether(new Date(2027, 11, 20, 12, 0, 0)), 365);
+test('days together counts from 11 Feb 2025', () => {
+  assert.equal(daysTogether(now()), 709);
+  assert.equal(daysTogether(new Date(2025, 1, 11, 12, 0, 0)), 0);
+  assert.equal(daysTogether(new Date(2026, 1, 11, 12, 0, 0)), 365);
 });
 
 test('next anniversary rolls to next year', () => {
@@ -96,13 +96,13 @@ test('builder merges every source and sorts oldest first', () => {
   // Sorted oldest first.
   const keys = entries.map((entry) => entry.dateKey);
   assert.deepEqual(keys, [...keys].sort());
-  // The kiss plan keeps its time, and 20 Dec appears exactly once:
+  // The kiss plan keeps its time, and 11 Feb 2025 appears exactly once:
   // no moment marks that day here, so the together-since milestone fills in.
   const kiss = entries.find((entry) => entry.title === 'Chloe kisses Alex');
   assert.equal(kiss.dateKey, '2026-11-30');
   const promise = entries.find((entry) => entry.title.startsWith('Love promise'));
   assert.equal(promise.time, '07:30');
-  assert.equal(entries.filter((entry) => entry.dateKey === '2026-12-20').length, 1);
+  assert.equal(entries.filter((entry) => entry.dateKey === '2025-02-11').length, 1);
 });
 
 test('moments resolve their gallery photo reference on the story', () => {
@@ -133,8 +133,8 @@ test('empty data gives only the fixed milestones, nothing invented', () => {
     'We started dating',
     'Our anniversary'
   ]);
-  assert.equal(entries[0].dateKey, '2026-12-20');
-  assert.equal(entries[1].dateKey, '2027-12-20');
+  assert.equal(entries[0].dateKey, '2025-02-11');
+  assert.equal(entries[1].dateKey, '2027-02-11');
   assert.equal(entries[1].comingUp, true);
 });
 
@@ -163,7 +163,7 @@ test('month groups are oldest first with en-AU labels', () => {
     now: now()
   });
   const groups = groupEntriesByMonth(entries);
-  assert.deepEqual(groups.map((group) => group.label), ['November 2026', 'December 2026', 'December 2027']);
+  assert.deepEqual(groups.map((group) => group.label), ['February 2025', 'November 2026', 'December 2026', 'February 2027']);
   assert.equal(groups[0].entries.length, 1);
   assert.deepEqual(groupEntriesByMonth([]), []);
 });
@@ -171,15 +171,15 @@ test('month groups are oldest first with en-AU labels', () => {
 test('share text names the day count and the moment count', () => {
   assert.equal(
     buildShareText({ now: now(), momentCount: 0 }),
-    'Alex & Chloe — together since 20 Dec 2026, 32 days and counting 💛'
+    'Alex & Chloe — together since 11 Feb 2025, 709 days and counting 💛'
   );
   assert.equal(
     buildShareText({ now: now(), momentCount: 5 }),
-    'Alex & Chloe — together since 20 Dec 2026, 32 days and counting 💛 · 5 moments in our story'
+    'Alex & Chloe — together since 11 Feb 2025, 709 days and counting 💛 · 5 moments in our story'
   );
   assert.equal(
     buildShareText({ now: new Date(2026, 11, 21, 12, 0, 0), momentCount: 1 }),
-    'Alex & Chloe — together since 20 Dec 2026, 1 day and counting 💛 · 1 moment in our story'
+    'Alex & Chloe — together since 11 Feb 2025, 678 days and counting 💛 · 1 moment in our story'
   );
 });
 

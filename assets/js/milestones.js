@@ -12,7 +12,7 @@
 // tag before any page script that uses it, and so Node tests can import
 // it for its side effects. Exposes window.Milestones.
 (function (root) {
-  const TOGETHER_SINCE = '2026-12-20T00:00:00'; // placeholder — see special-dates.js
+  const TOGETHER_SINCE = '2025-02-11T00:00:00'; // they started dating 11 Feb 2025
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   const STREAK_LOOKBACK_DAYS = 400;

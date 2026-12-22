@@ -5,10 +5,9 @@
 //   - calendar events    GET /api/calendar            (plans and dates)
 //   - mood entries       GET /api/question-room?view=mood&user=Alex|Chloe
 //   - gallery photos     GET /api/gallery             (photos with dates)
-//   - fixed milestones   together since 20 Dec 2026 (placeholder —
-//                        Alex & Chloe's real anniversary is not known
-//                        yet), our anniversary 20 Dec (yearly, next
-//                        occurrence)
+//   - fixed milestones   together since 11 Feb 2025 (they started
+//                        dating 11 February 2025), our anniversary
+//                        11 Feb (yearly, next occurrence)
 //
 // Pure helpers are exported so tests can check the timeline maths
 // without a DOM. The page boot at the bottom only runs in a browser.
@@ -22,7 +21,7 @@ export function escapeHtml(value) {
 }
 
 // The day we started dating. Everything in the story counts from here.
-export const TOGETHER_SINCE_KEY = '2026-12-20'; // placeholder — see special-dates.js
+export const TOGETHER_SINCE_KEY = '2025-02-11'; // they started dating 11 Feb 2025
 
 // --- Dates: keys, days together, next yearly occurrence ---
 
@@ -43,7 +42,7 @@ export function dateKeyOf(date) {
   return date.getFullYear() + '-' + m + '-' + d;
 }
 
-// Whole days together, from 20 Dec 2026 (placeholder) to today.
+// Whole days together, from 11 Feb 2025 (when they started dating) to today.
 export function daysTogether(now) {
   const since = parseDateKey(TOGETHER_SINCE_KEY);
   const days = Math.floor((startOfDay(now) - startOfDay(since)) / 86400000);
@@ -278,7 +277,7 @@ export function buildStoryEntries(input) {
       dateKey: TOGETHER_SINCE_KEY,
       time: null,
       title: 'We started dating',
-      body: 'Together since 20 December 2026.',
+      body: 'Together since 11 February 2025.',
       photo: null,
       emoji: '💛',
       author: '',
@@ -286,7 +285,7 @@ export function buildStoryEntries(input) {
     });
   }
   [
-    { id: 'milestone-anniversary', monthDay: '12-20', title: 'Our anniversary', emoji: '💛' }
+    { id: 'milestone-anniversary', monthDay: '02-11', title: 'Our anniversary', emoji: '💛' }
   ].forEach(function (milestone) {
     const at = nextOccurrence(milestone.monthDay, now);
     entries.push({
@@ -332,12 +331,12 @@ export function groupEntriesByMonth(entries) {
   return groups;
 }
 
-// "Alex & Chloe — together since 20 Dec 2026, 32 days and counting 💛"
+// "Alex & Chloe — together since 11 Feb 2025, 709 days and counting 💛"
 export function buildShareText(input) {
   const data = input || {};
   const now = data.now || new Date();
   const days = daysTogether(now);
-  let text = 'Alex & Chloe — together since 20 Dec 2026, ' + days +
+  let text = 'Alex & Chloe — together since 11 Feb 2025, ' + days +
     ' day' + (days === 1 ? '' : 's') + ' and counting 💛';
   const moments = Number(data.momentCount || 0);
   if (moments > 0) {

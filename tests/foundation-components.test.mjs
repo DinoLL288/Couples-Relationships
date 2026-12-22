@@ -145,7 +145,7 @@ test('the shared components keep their contracts', () => {
 
   const specialDates = read('assets/js/special-dates.js');
   assert.match(specialDates, /CHLOE_ALEX_SPECIAL_DATES/, 'special-dates.js lost the dates list');
-  assert.match(specialDates, /12-20/, 'special-dates.js lost the anniversary placeholder');
+  assert.match(specialDates, /02-11/, 'special-dates.js lost the real anniversary');
   assert.doesNotMatch(specialDates, /03-09/, 'special-dates.js still has a birthday that is not known');
   assert.doesNotMatch(specialDates, /07-21/, 'special-dates.js still has a birthday that is not known');
   assert.doesNotMatch(specialDates, /10-26/, 'special-dates.js still has the old anniversary');

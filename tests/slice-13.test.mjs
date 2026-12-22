@@ -92,7 +92,7 @@ test('story page keeps its ids and bumped solo script', () => {
   assert.ok(html.includes('assets/js/story.js?v=3'),
     'story should load story.js?v=3');
   const js = read('assets/js/story.js');
-  assert.ok(js.includes("TOGETHER_SINCE_KEY = '2026-12-20'"),
+  assert.ok(js.includes("TOGETHER_SINCE_KEY = '2025-02-11'"),
     'story should keep its together-since key');
   for (const api of ['/api/timeline', '/api/calendar', '/api/gallery']) {
     assert.ok(js.includes(api), `story should still read ${api}`);

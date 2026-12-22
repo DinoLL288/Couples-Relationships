@@ -45,7 +45,7 @@ test('achievements page keeps its ids, badges and APIs', () => {
     'mood-7']) {
     assert.ok(new RegExp(`id:\\s*'${id}'`).test(html), `achievements is missing the ${id} badge`);
   }
-  assert.ok(html.includes("new Date('2026-12-20T00:00:00')"),
+  assert.ok(html.includes("new Date('2025-02-11T00:00:00')"),
     'achievements should keep the same together-since date');
   for (const api of ['/api/notes', '/api/gallery', '/api/vault',
     '/api/question-room?view=playful-state', '/api/question-room?view=bathroom',
@@ -65,7 +65,7 @@ test('stats page keeps its ids, heatmap and APIs', () => {
     'milestonesSection', 'milestonesList']) {
     assert.ok(html.includes(`id="${id}"`), `stats is missing #${id}`);
   }
-  assert.ok(html.includes("new Date('2026-12-20T00:00:00')"),
+  assert.ok(html.includes("new Date('2025-02-11T00:00:00')"),
     'stats should keep the same together-since date');
   // Heatmap levels l1–l4 still defined.
   for (const level of ['l1', 'l2', 'l3', 'l4']) {
