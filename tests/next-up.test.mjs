@@ -15,8 +15,8 @@ function morning() {
   return new Date(2026, 10, 27, 9, 0, 0);
 }
 
-// The site's special dates: the anniversary placeholder only —
-// birthdays are not known yet (see special-dates.js).
+// The site's special dates fixture: the anniversary placeholder only —
+// the real list (see special-dates.js) also has both birthdays now.
 const SPECIALS = [
   { id: 'anniversary', title: 'Our anniversary', date: '12-20', icon: '💛' }
 ];
