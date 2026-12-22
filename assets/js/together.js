@@ -1,13 +1,12 @@
 /* Live "together" counter: days, hours, minutes and seconds since
-   20 December 2026 (placeholder — the day this copy was created;
-   Alex & Chloe's real anniversary is not known yet).
+   11 February 2025 (when Alex & Chloe started dating).
    The cells are built once and their text is updated every second. */
 
 (function () {
   'use strict';
 
   var SHOW_SECONDS = true; // Set to false to go back to minutes only.
-  var START = new Date(2026, 11, 20, 0, 0, 0); // month is 0-based: 11 = December (placeholder)
+  var START = new Date(2025, 1, 11, 0, 0, 0); // month is 0-based: 1 = February
 
   var targets = document.querySelectorAll('[data-together]');
   if (!targets.length) return;

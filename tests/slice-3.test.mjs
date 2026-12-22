@@ -221,7 +221,7 @@ test('together.js builds its cells once and updates only their text', () => {
     assert.equal(cell.children[0].className, 'num');
     assert.equal(cell.children[1].className, 'label');
   }
-  const start = new Date(2026, 11, 20, 0, 0, 0).getTime();
+  const start = new Date(2025, 1, 11, 0, 0, 0).getTime();
   const expectedDays = String(Math.floor((Date.now() - start) / 86400000));
   assert.equal(children[0].children[0].textContent, expectedDays, 'the days cell shows the wrong count');
   assert.equal(children[0].children[1].textContent, 'days', 'the days label is wrong');
