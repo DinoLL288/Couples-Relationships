@@ -2,7 +2,7 @@
 //
 // Shows Chloe & Alex's latest moods from the site, no sign-in needed.
 // The widget reads the site's public tracker summary:
-//   https://couples-relationships.pages.dev/api/trackers
+//   https://chloe-and-alex.pages.dev/api/trackers
 //
 // SETUP (Mac):
 //   1. Open ScriptWidget Studio and choose Blank Widget. Name it "Mood".
@@ -22,8 +22,8 @@
 // Widgets refresh on the system's own schedule — for the very latest mood,
 // tap the widget to open the site.
 
-const API_URL = 'https://couples-relationships.pages.dev/api/trackers';
-const MOOD_PAGE = 'https://couples-relationships.pages.dev/mood.html';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
+const MOOD_PAGE = 'https://chloe-and-alex.pages.dev/mood.html';
 
 const NAVY = '#0d2c44';
 const GOLD = '#f6d365';

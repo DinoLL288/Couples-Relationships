@@ -1,7 +1,7 @@
 {
   "entry": "main.jsx",
   "formatVersion": 2,
-  "id": "com.charlotte-site.bathroom-widget",
+  "id": "com.chloe-alex.bathroom-widget",
   "name": "Bathroom",
   "networkDomains": [
     "chloe-and-alex.pages.dev"

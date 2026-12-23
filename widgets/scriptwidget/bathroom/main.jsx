@@ -2,7 +2,7 @@
 //
 // Shows who's away right now and today's bathroom counts for Chloe
 // & Alex, from the site's public tracker summary:
-//   https://couples-relationships.pages.dev/api/trackers
+//   https://chloe-and-alex.pages.dev/api/trackers
 //
 // SETUP (Mac):
 //   1. Open ScriptWidget Studio and choose Blank Widget. Name it "Bathroom".
@@ -29,8 +29,8 @@
 // Widgets refresh on the system's own schedule — for the very latest
 // status, tap the widget to open the site.
 
-const API_URL = 'https://couples-relationships.pages.dev/api/trackers';
-const BATHROOM_PAGE = 'https://couples-relationships.pages.dev/bathroom.html';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
+const BATHROOM_PAGE = 'https://chloe-and-alex.pages.dev/bathroom.html';
 const TOGGLE_URL = BATHROOM_PAGE + '?toggle=Alex';
 
 const NAVY = '#0d2c44';

@@ -254,7 +254,7 @@
     <section class="panel" id="install-command">
       <h2>Put them on another Mac with one command</h2>
       <p>To get the same two widgets on another Mac — Chloe's, say — open <strong>Terminal</strong> on that Mac and paste this one command. It installs Übersicht if it is not there, downloads both widgets from this site, sets them up for the named person, and opens Übersicht so they appear on the desktop.</p>
-      <p><code>curl -fsSL https://chloe-and-alex.pages.dev/widgets/ubersicht/install.sh -o /tmp/charlotte-widgets.sh &amp;&amp; bash /tmp/charlotte-widgets.sh Chloe</code></p>
+      <p><code>curl -fsSL https://chloe-and-alex.pages.dev/widgets/ubersicht/install.sh -o /tmp/chloe-alex-widgets.sh &amp;&amp; bash /tmp/chloe-alex-widgets.sh Chloe</code></p>
       <p class="note">Change <code>Chloe</code> at the end to <code>Alex</code> to set them up for Alex instead. The name only ever controls whose own check-ins and moods the widgets log — taps can never flip the other person's. After it runs, set the interaction shortcut and allow Accessibility in Übersicht Preferences, just like above.</p>
     </section>
     <section class="panel">
@@ -306,7 +306,7 @@
     // Little toggle for the install-command panel: hides it for presenting,
     // and remembers the choice so it stays hidden on the next visit.
     (function () {
-      var KEY = 'charlotte-hide-install-command';
+      var KEY = 'chloe-alex-hide-install-command';
       var section = document.getElementById('install-command');
       var btn = document.getElementById('installToggle');
       if (!section || !btn) return;

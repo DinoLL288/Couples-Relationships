@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const API_URL = 'https://couples-relationships.pages.dev/api/trackers';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
 
 // Sample of the real /api/trackers payload (same shape the live endpoint
 // returns; see functions/api/trackers.js). Every JSONPath the presets use
@@ -90,12 +90,12 @@ function loadPreset(file) {
 const EXPECTED = {
   'mood.kwgt': {
     title: 'Mood — Chloe & Alex',
-    tapUrl: 'https://couples-relationships.pages.dev/mood.html',
+    tapUrl: 'https://chloe-and-alex.pages.dev/mood.html',
     heading: "How we're feeling",
   },
   'bathroom.kwgt': {
     title: 'Bathroom — Chloe & Alex',
-    tapUrl: 'https://couples-relationships.pages.dev/bathroom.html?toggle=Alex',
+    tapUrl: 'https://chloe-and-alex.pages.dev/bathroom.html?toggle=Alex',
     heading: 'Bathroom check-ins',
   },
 };

@@ -1,7 +1,7 @@
 {
   "entry": "main.jsx",
   "formatVersion": 2,
-  "id": "com.charlotte-site.mood-widget",
+  "id": "com.chloe-alex.mood-widget",
   "name": "Mood",
   "networkDomains": [
     "chloe-and-alex.pages.dev"

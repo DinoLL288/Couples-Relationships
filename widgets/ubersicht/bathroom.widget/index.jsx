@@ -2,7 +2,7 @@
 //
 // Shows who's away right now and today's bathroom counts for Chloe
 // & Alex, from the site's public tracker summary:
-//   https://couples-relationships.pages.dev/api/trackers
+//   https://chloe-and-alex.pages.dev/api/trackers
 //
 // CLICK TO TOGGLE your own check-in: click once to step away, click again
 // when you're back. The click sends the flip straight to the site — no
@@ -24,15 +24,15 @@
 
 import { run, css } from 'uebersicht';
 
-const API_URL = 'https://couples-relationships.pages.dev/api/trackers';
-const TOGGLE_API = 'https://couples-relationships.pages.dev/api/question-room';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
+const TOGGLE_API = 'https://chloe-and-alex.pages.dev/api/question-room';
 // Change to 'Chloe' for Chloe's own widget.
 const USER = 'Alex';
 
 // While this flag file exists in the home folder, this widget hides itself.
 // The little hide-toggle widget at the bottom-left of the desktop writes
 // and removes it when you tap it (handy when presenting to a class).
-const FLAG = '$HOME/.charlotte-widgets-hidden';
+const FLAG = '$HOME/.chloe-alex-widgets-hidden';
 
 export const refreshFrequency = 5000;
 

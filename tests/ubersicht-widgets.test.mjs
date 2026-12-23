@@ -16,7 +16,7 @@ const widgets = [
 for (const { name, dir } of widgets) {
   test(`ubersicht ${name} widget exists and is a valid widget module`, () => {
     const src = read(`${dir}/index.jsx`);
-    assert.match(src, /couples-relationships\.pages\.dev\/api\/trackers|\.charlotte-widgets-hidden/, 'reads the public trackers summary or the hide flag');
+    assert.match(src, /chloe-and-alex\.pages\.dev\/api\/trackers|.chloe-alex-widgets-hidden/, 'reads the public trackers summary or the hide flag');
     assert.match(src, /export const command/, 'exports command');
     assert.match(src, /export const refreshFrequency = 5000/, 'refreshes every 5 seconds');
     assert.match(src, /export const updateState/, 'exports updateState');
@@ -70,7 +70,7 @@ test('ubersicht mood widget logs a mood from the widget itself', () => {
 test('ubersicht bathroom and mood widgets hide when the flag file exists', () => {
   for (const name of ['bathroom', 'mood']) {
     const src = read(`widgets/ubersicht/${name}.widget/index.jsx`);
-    assert.match(src, /\.charlotte-widgets-hidden/, `${name} knows the hide flag file`);
+    assert.match(src, /.chloe-alex-widgets-hidden/, `${name} knows the hide flag file`);
     assert.match(src, /test -f .*FLAG.*&& echo HIDDEN \|\| curl/, `${name} checks the flag before fetching`);
     assert.match(src, /if \(hidden\) return \(<div \/>\)/, `${name} renders nothing while hidden`);
   }
@@ -114,7 +114,7 @@ test('widgets page has a hide toggle for the install command', () => {
   assert.match(page, /id="installToggle"/, 'toggle button exists');
   assert.match(page, /position: fixed;\s+left: 16px;\s+bottom: 16px/, 'toggle stays fixed bottom-left');
   assert.match(page, /#install-command\.is-hidden \{\s+display: none;/, 'hidden state hides the section');
-  assert.match(page, /charlotte-hide-install-command/, 'choice is remembered across visits');
+  assert.match(page, /chloe-alex-hide-install-command/, 'choice is remembered across visits');
   assert.match(page, /var\(--couple-panel, var\(--surface\)\)/, 'toggle follows the site theme');
   assert.match(page, /html\[data-quiet-days="on"\] \.install-toggle/, 'toggle follows quiet mode');
   assert.doesNotMatch(page, /dark-mode|darkMode/, 'no dark-mode rule left on the widgets page');
@@ -126,7 +126,7 @@ test('ubersicht one-command install script is safe and complete', () => {
   assert.match(src, /set -e/, 'stops on the first failure');
   assert.match(src, /tracesof\.net\/uebersicht\/releases\/Uebersicht-1\.6\.82\.app\.zip/, 'downloads Übersicht from its official site');
   assert.match(src, /brew install --cask ubersicht/, 'prefers Homebrew when it is there');
-  assert.match(src, /SITE="https:\/\/couples-relationships\.pages\.dev"/, 'points at our site');
+  assert.match(src, /SITE="https:\/\/chloe-and-alex\.pages\.dev"/, 'points at our site');
   assert.match(src, /\$SITE\/widgets\/ubersicht\/bathroom\.widget\.zip/, 'downloads the bathroom widget from our site');
   assert.match(src, /\$SITE\/widgets\/ubersicht\/mood\.widget\.zip/, 'downloads the mood widget from our site');
   assert.match(src, /\$SITE\/widgets\/ubersicht\/hide-toggle\.widget\.zip/, 'downloads the hide-toggle widget from our site');
@@ -134,4 +134,64 @@ test('ubersicht one-command install script is safe and complete', () => {
   assert.match(src, /GettingStarted\.jsx/, 'drops the example widget');
   assert.match(src, /open -a Übersicht/, 'launches Übersicht at the end');
   assert.match(src, /NAME.*Chloe.*Alex/, 'only accepts Chloe or Alex');
+});
+
+test('ubersicht zips match the widget folders (no stale Charlotte code)', async () => {
+  // The zips are what the installer downloads, so they must be rebuilt
+  // from the folders — the old zips still held the Charlotte- widgets
+  // (charlotte-3ts.pages.dev, Luke/Charlotte) long after the folders
+  // were renamed. This pins them equal and Charlotte-free.
+  const { inflateRawSync } = await import('node:zlib');
+  const { readdirSync, statSync } = await import('node:fs');
+  const readZipText = (zipPath, entryName) => {
+    const buf = readFileSync(zipPath);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+      if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+    }
+    assert.notEqual(eocd, -1, 'no End Of Central Directory record found');
+    const count = buf.readUInt16LE(eocd + 10);
+    let p = buf.readUInt32LE(eocd + 16);
+    for (let n = 0; n < count; n++) {
+      const nameLen = buf.readUInt16LE(p + 28);
+      const extraLen = buf.readUInt16LE(p + 30);
+      const commentLen = buf.readUInt16LE(p + 32);
+      const name = buf.toString('utf8', p + 46, p + 46 + nameLen);
+      const method = buf.readUInt16LE(p + 10);
+      const compressedSize = buf.readUInt32LE(p + 20);
+      const local = buf.readUInt32LE(p + 42);
+      const dataStart = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+      const raw = buf.subarray(dataStart, dataStart + compressedSize);
+      if (name === entryName) return (method === 8 ? inflateRawSync(raw) : raw).toString('utf8');
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    assert.fail(`zip is missing ${entryName}`);
+  };
+  for (const { name, dir } of widgets) {
+    const folderSrc = read(`${dir}/index.jsx`);
+    const zippedSrc = readZipText(join(root, `${dir}.zip`), `${name}.widget/index.jsx`);
+    assert.equal(zippedSrc, folderSrc, `${name}.widget.zip does not match ${dir}/index.jsx — rebuild the zip`);
+    for (const bad of ['charlotte', 'charlotte-3ts', 'couples-relationships.pages.dev']) {
+      assert.ok(!folderSrc.toLowerCase().includes(bad), `${dir}/index.jsx still mentions ${bad}`);
+    }
+    assert.ok(folderSrc.includes('chloe-and-alex.pages.dev') || name === 'hide-toggle', `${dir}/index.jsx does not point at our site`);
+  }
+  // The ScriptWidget sources, KWGT builder, install script and widgets
+  // page must be converted too — only the site's own session key
+  // (charlotte-user) is deliberately kept.
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = join(dir, e.name);
+    return e.isDirectory() ? walk(full) : [full];
+  });
+  for (const file of walk(join(root, 'widgets'))) {
+    if (/\.(zip|kwgt|jpg)$/.test(file)) continue;
+    const src = readFileSync(file, 'utf8');
+    for (const bad of ['charlotte-3ts', 'couples-relationships.pages.dev']) {
+      assert.ok(!src.includes(bad), `${file} still mentions ${bad}`);
+    }
+    assert.ok(!/charlotte(?!-user)/i.test(src), `${file} still mentions Charlotte`);
+  }
+  const page = read('widgets.html');
+  assert.ok(!/charlotte(?!-user)/i.test(page), 'widgets.html still mentions Charlotte');
+  assert.ok(!page.includes('couples-relationships.pages.dev'), 'widgets.html still points at the old host');
 });

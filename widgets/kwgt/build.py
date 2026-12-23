@@ -15,7 +15,7 @@ Layout notes (see widgets/kwgt/README.md for the full story):
   this was modelled on), so a wide box starting at x=24 reads as a
   left-aligned line starting 24px from the edge.
 - Data comes from the same public endpoint as the Scriptable/ScriptWidget
-  versions: https://couples-relationships.pages.dev/api/trackers, via KWGT's wg()
+  versions: https://chloe-and-alex.pages.dev/api/trackers, via KWGT's wg()
   function with the json filter, e.g.
   $wg(gv(API_URL), json, .mood.Chloe.emoji)$
 - The tap target is a fully transparent full-canvas shape on top of
@@ -32,7 +32,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-SITE = "https://couples-relationships.pages.dev"
+SITE = "https://chloe-and-alex.pages.dev"
 API_URL = f"{SITE}/api/trackers"
 
 # Canvas and colours (same navy/gold palette as the site).
@@ -234,7 +234,7 @@ def main():
     mood = build_preset(
         title="Mood — Chloe & Alex",
         description="Shows Chloe and Alex's latest moods from "
-                    "couples-relationships.pages.dev. Tap to open the mood page.",
+                    "chloe-and-alex.pages.dev. Tap to open the mood page.",
         tap_url=f"{SITE}/mood.html",
         kind="mood",
         heading="How we're feeling",
@@ -248,7 +248,7 @@ def main():
     bathroom = build_preset(
         title="Bathroom — Chloe & Alex",
         description="Shows Chloe and Alex's bathroom check-ins from "
-                    "couples-relationships.pages.dev. Tap to toggle your own check-in.",
+                    "chloe-and-alex.pages.dev. Tap to toggle your own check-in.",
         tap_url=f"{SITE}/bathroom.html?toggle=Alex",
         kind="bathroom",
         heading="Bathroom check-ins",

@@ -2,7 +2,7 @@
 # Install the Chloe & Alex widgets for Übersicht on a Mac.
 #
 # Run this in Terminal on the Mac you want the widgets on:
-#   curl -fsSL https://couples-relationships.pages.dev/widgets/ubersicht/install.sh -o /tmp/charlotte-widgets.sh && bash /tmp/charlotte-widgets.sh Chloe
+#   curl -fsSL https://chloe-and-alex.pages.dev/widgets/ubersicht/install.sh -o /tmp/chloe-alex-widgets.sh && bash /tmp/chloe-alex-widgets.sh Chloe
 #
 # The name (Chloe or Alex) sets whose check-ins and moods the widgets
 # control — taps only ever log that person's own check-ins and moods, never
@@ -26,7 +26,7 @@
 set -e
 
 NAME="${1:-Chloe}"
-SITE="https://couples-relationships.pages.dev"
+SITE="https://chloe-and-alex.pages.dev"
 WIDGETS_DIR="$HOME/Library/Application Support/Übersicht/widgets"
 
 if [ "$NAME" != "Chloe" ] && [ "$NAME" != "Alex" ]; then

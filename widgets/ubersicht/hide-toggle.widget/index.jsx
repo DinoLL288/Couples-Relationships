@@ -24,7 +24,7 @@ import { run, css } from 'uebersicht';
 
 // A hidden flag file in the home folder. While it exists, the bathroom and
 // mood widgets hide themselves.
-const FLAG = '$HOME/.charlotte-widgets-hidden';
+const FLAG = '$HOME/.chloe-alex-widgets-hidden';
 
 export const refreshFrequency = 5000;
 

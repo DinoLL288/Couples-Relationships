@@ -10,10 +10,10 @@ to the same tracker pages; only the widget framework is different.
 Each widget is a ScriptWidget Package 2.0 folder with two files:
 
 - `mood/main.jsx` + `mood/widget.json` — Chloe & Alex's latest
-  moods. Package id `com.charlotte-site.mood-widget`.
+  moods. Package id `com.chloe-alex.mood-widget`.
 - `bathroom/main.jsx` + `bathroom/widget.json` — who's away right now,
   and today's check-in counts. Package id
-  `com.charlotte-site.bathroom-widget`.
+  `com.chloe-alex.bathroom-widget`.
 
 The `widget.json` in each folder declares the `network` permission and
 the `chloe-and-alex.pages.dev` host — without those, the fetch of the

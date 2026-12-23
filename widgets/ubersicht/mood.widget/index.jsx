@@ -2,7 +2,7 @@
 //
 // Shows Chloe & Alex's latest moods from the site, no sign-in needed.
 // The widget reads the site's public tracker summary:
-//   https://couples-relationships.pages.dev/api/trackers
+//   https://chloe-and-alex.pages.dev/api/trackers
 //
 // TAP A MOOD to log it right from the widget: tapping an emoji logs that
 // mood for you straight to the site — no browser, no login page — and the
@@ -25,9 +25,9 @@
 
 import { run, css } from 'uebersicht';
 
-const API_URL = 'https://couples-relationships.pages.dev/api/trackers';
-const MOOD_API = 'https://couples-relationships.pages.dev/api/question-room';
-const MOOD_PAGE = 'https://couples-relationships.pages.dev/mood.html';
+const API_URL = 'https://chloe-and-alex.pages.dev/api/trackers';
+const MOOD_API = 'https://chloe-and-alex.pages.dev/api/question-room';
+const MOOD_PAGE = 'https://chloe-and-alex.pages.dev/mood.html';
 // Change to 'Chloe' for Chloe's own widget.
 const USER = 'Alex';
 
@@ -51,7 +51,7 @@ const MOODS = [
 // While this flag file exists in the home folder, this widget hides itself.
 // The little hide-toggle widget at the bottom-left of the desktop writes
 // and removes it when you tap it (handy when presenting to a class).
-const FLAG = '$HOME/.charlotte-widgets-hidden';
+const FLAG = '$HOME/.chloe-alex-widgets-hidden';
 
 export const refreshFrequency = 5000;
 
