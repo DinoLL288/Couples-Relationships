@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0d2c44">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Alex &amp; Chloe">
-  <script src="assets/js/site-shell-guard.js?v=2"></script>
+  <script src="assets/js/site-shell-guard.js?v=4"></script>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Games · Collect tokens</title>
   <script>if (!localStorage.getItem('charlotte-user')) location.href = 'login.html';</script>
-  <link rel="stylesheet" href="assets/css/site-bundle.css?v=7" data-site-polish="true" data-site-theme="true">
+  <link rel="stylesheet" href="assets/css/site-bundle.css?v=8" data-site-polish="true" data-site-theme="true">
   <style>
     /* --- Page shell, hero, tabs and panels --- */
     .hero {
@@ -541,6 +541,9 @@
         <a href="know-me-quiz.html">🧠 Know me quiz</a>
         <a href="two-truths.html">🤥 Two truths &amp; a lie</a>
         <a href="play.html">🎲 Truth or dare</a>
+        <a href="date-bingo.html">🎱 Date bingo</a>
+        <a href="photo-hunt.html">📸 Photo hunt</a>
+        <a href="love-coupons.html">🎟️ Love coupons</a>
       </span>
     </div>
     <div class="tabs" role="tablist">
@@ -662,7 +665,7 @@
       <div class="game-area compact">
         <div id="guessHint" style="font-size:1.2rem;text-align:center;margin:16px 0;color:#123a58;font-weight:700;">Tap Start to play.</div>
         <div style="text-align:center;margin:12px 0;">
-          <input type="number" class="guess-input" id="guessInput" min="1" max="100" placeholder="1–100">
+          <input type="number" class="guess-input" id="guessInput" min="1" max="100" placeholder="1–100" aria-label="Guess a number from 1 to 100">
           <button class="btn" id="guessSubmit">Guess</button>
         </div>
         <div id="guessHistory" style="text-align:center;color:#5c7c93;font-size:.9rem;margin-top:8px;"></div>
@@ -717,7 +720,7 @@
       <div class="game-area compact">
         <div class="scramble-word" id="scrambleWord">READY?</div>
         <div style="text-align:center;">
-          <input type="text" class="guess-input" id="scrambleInput" placeholder="type here" style="width:180px;">
+          <input type="text" class="guess-input" id="scrambleInput" placeholder="type here" style="width:180px;" aria-label="Unscrambled word">
         </div>
         <div style="text-align:center;margin-top:8px;"><button class="btn" id="scrambleSubmit">Check</button></div>
       </div>
@@ -731,7 +734,7 @@
       <p class="intro">Solve 10 addition/subtraction problems. 1 token per correct, 2 if you're fast (under 3s).</p>
       <div class="game-area compact">
         <div class="math-problem" id="mathProblem">Ready?</div>
-        <div style="text-align:center;"><input type="number" class="guess-input" id="mathInput" placeholder="?"></div>
+        <div style="text-align:center;"><input type="number" class="guess-input" id="mathInput" placeholder="?" aria-label="Your answer"></div>
         <div style="text-align:center;margin-top:8px;"><button class="btn" id="mathSubmit">Check</button></div>
       </div>
       <div class="status" id="mathStatus">Tap Start to play.</div>

@@ -5,6 +5,7 @@
   "main": "avatar.js",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "test:visual": "node scripts/visual.mjs",
     "test": "node --test tests/*.test.mjs",
     "gallery:migrate": "node scripts/migrate-gallery-to-b2.mjs"
   },
@@ -27,6 +28,7 @@
     "image-size": "^2.0.4"
   },
   "devDependencies": {
+    "playwright": "^1.66.1",
     "sharp": "^0.35.5"
   }
 }

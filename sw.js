@@ -9,7 +9,7 @@
 // Cache version: bump CACHE_NAME whenever the precache list changes,
 // so every browser installs the new set instead of serving the old one.
 
-var CACHE_NAME = 'couples-v51';
+var CACHE_NAME = 'couples-v52';
 var OFFLINE_URL = '/offline.html';
 
 // Static assets to precache — keep in sync with what pages actually
@@ -26,19 +26,22 @@ var PRECACHE_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
-  '/assets/css/site-bundle.css?v=7',
+  '/assets/css/site-bundle.css?v=8',
   '/assets/images/alex-chloe-banner.jpg?v=1',
   '/assets/css/gallery-media.css',
   '/assets/css/surprises.css?v=2',
   '/assets/js/avatar.js?v=8',
   '/assets/js/together.js?v=3',
-  '/assets/js/hub-shell.js?v=1',
+  '/assets/js/hub-shell.js?v=2',
+  '/assets/js/hub-guide.js?v=1',
+  '/assets/js/hub-pins.js?v=5',
+  '/assets/js/back-to-top.js?v=2',
   '/assets/js/login.js?v=1',
   '/assets/js/settings.js?v=1',
   '/assets/js/last-known.js?v=3',
   '/assets/js/dialog.js',
   '/assets/js/site-shell.js?v=16',
-  '/assets/js/site-shell-guard.js?v=2',
+  '/assets/js/site-shell-guard.js?v=4',
   '/assets/js/site-frame.js?v=2',
   '/assets/js/site-theme.js?v=4',
   '/assets/js/site-reminders.js?v=2',
@@ -48,7 +51,7 @@ var PRECACHE_ASSETS = [
   '/assets/js/journey.js',
   '/assets/js/secrets.js',
   '/assets/js/special-dates.js',
-  '/assets/js/gallery.js?v=14',
+  '/assets/js/gallery.js?v=15',
   '/assets/js/gallery-load.js?v=7',
   '/assets/js/photo-stickers.js?v=4',
   '/assets/js/google-photos.js?v=2',
@@ -63,13 +66,19 @@ var PRECACHE_ASSETS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return Promise.allSettled(
-        PRECACHE_ASSETS.map(function (url) {
-          return cache.add(url).catch(function (err) {
+      // Leave bandwidth for the page the user is actually opening.
+      var pending = PRECACHE_ASSETS.slice();
+      async function fillCache() {
+        while (pending.length) {
+          var url = pending.shift();
+          try {
+            await cache.add(url);
+          } catch (err) {
             console.warn('Precache failed for', url, err);
-          });
-        })
-      );
+          }
+        }
+      }
+      return Promise.all(Array.from({ length: 4 }, fillCache));
     })
   );
   self.skipWaiting();
@@ -202,6 +211,13 @@ self.addEventListener('fetch', function (event) {
   event.respondWith(
     caches.open(CACHE_NAME).then(function (cache) {
       return cache.match(event.request).then(function (cached) {
+        // A short reuse window for versioned code only. Reloads, new URLs
+        // and missing or unreliable dates keep the normal revalidation path.
+        if (cached && /^\/assets\/(js|css)\/.+\.(js|css)$/.test(url.pathname) &&
+            /^\?v=\d+$/.test(url.search) && event.request.cache === 'default') {
+          var age = Date.now() - Date.parse(cached.headers.get('date'));
+          if (age >= 0 && age < 300000) return cached;
+        }
         var fetchPromise = fetch(fetchTarget).then(function (response) {
           if (response.ok) cache.put(event.request, response.clone());
           return response;

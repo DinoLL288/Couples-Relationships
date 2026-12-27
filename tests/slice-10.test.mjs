@@ -19,8 +19,8 @@ test('every slice page loads the shared bundle once and no other shared sheet', 
   for (const page of pages) {
     const html = read(page);
     assert.equal(
-      (html.match(/site-bundle\.css\?v=7/g) || []).length, 1,
-      `${page} should load site-bundle.css?v=7 exactly once`,
+      (html.match(/site-bundle\.css\?v=8/g) || []).length, 1,
+      `${page} should load site-bundle.css?v=8 exactly once`,
     );
     assert.ok(!html.includes('assets/css/theme.css'), `${page} should not load theme.css`);
     assert.ok(!html.includes('assets/css/site-polish.css'), `${page} should not load site-polish.css directly`);
@@ -121,8 +121,8 @@ test('hub-pins is final: helpers, duplicate-key guard and hub wiring', () => {
   assert.ok(js.includes('wrappers.has(key)'), 'hub-pins has no duplicate-key guard');
   assert.ok(js.includes("PIN_STORAGE_KEY = 'charlotte-pinned-rows'"),
     'hub-pins should keep its storage key');
-  assert.ok(read('index.html').includes('assets/js/hub-pins.js?v=4'),
-    'hub should load hub-pins.js?v=4');
+  assert.ok(read('index.html').includes('assets/js/hub-pins.js?v=5'),
+    'hub should load hub-pins.js?v=5');
 });
 
 test('bumped Slice 10 scripts are wired in their pages', () => {
@@ -144,7 +144,7 @@ test('bumped Slice 10 scripts are wired in their pages', () => {
 
 test('service worker cache was bumped and still precaches journey.js', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v51'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v52'"),
     'service worker cache should be v47 (precached journey.js changed)');
   assert.ok(sw.includes("'/assets/js/journey.js'"),
     'precache should keep the unversioned journey.js entry');

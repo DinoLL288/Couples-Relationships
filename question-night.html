@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#0d2c44">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Alex &amp; Chloe">
-  <script src="assets/js/site-shell-guard.js?v=2"></script>
+  <script src="assets/js/site-shell-guard.js?v=4"></script>
   <script src="assets/js/format-time.js?v=1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Question night</title>
   <script>if (!localStorage.getItem('charlotte-user')) location.href = 'login.html';</script>
-  <link rel="stylesheet" href="assets/css/site-bundle.css?v=7" data-site-polish="true" data-site-theme="true">
+  <link rel="stylesheet" href="assets/css/site-bundle.css?v=8" data-site-polish="true" data-site-theme="true">
   <style>
     /* Hero */
     .hero {
@@ -351,7 +351,7 @@
         </div>
       </div>
       <form class="composer" id="questionForm">
-        <textarea name="body" maxlength="300" placeholder="What’s one thing we could do together more often?" required></textarea>
+        <textarea name="body" maxlength="300" placeholder="What’s one thing we could do together more often?" required aria-label="Your question for the two of you"></textarea>
         <button class="button" type="submit">Save to our question night</button>
       </form>
       <p class="status" id="bankCount" role="status">Loading our saved questions…</p>

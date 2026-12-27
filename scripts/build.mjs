@@ -68,7 +68,7 @@ for (const job of jobs) {
   const outStat = await fs.stat(job.out);
   console.log(
     'Built ' + path.relative(root, job.out) + ': ' + kb(srcStat.size) + ' -> ' + kb(outStat.size) +
-    ' (commit the generated file; the profile API probes .webp first)'
+    ' (commit the generated file)'
   );
 }
 console.log('Done. Remember: generated files are only live once committed.');

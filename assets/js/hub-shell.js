@@ -9,9 +9,12 @@
   var label = document.getElementById('quietLabel');
   var detail = document.getElementById('quietDetail');
   if (banner && label && detail) {
-    fetch('/api/apart')
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (json) {
+    document.addEventListener('quiet-change', event => paintQuietDays({entries:event.detail}));
+    const initial = window.initialQuietDays || fetch('/api/apart')
+      .then(function (response) { return response.ok ? response.json() : null; });
+    initial.then(function (json) { if (json) paintQuietDays(json); }).catch(function () {});
+    function paintQuietDays(json) {
+        banner.hidden = true;
         if (!json || !Array.isArray(json.entries) || !json.entries.length) return;
 
         var today = new Date();
@@ -41,20 +44,17 @@
 
         if (active) {
           label.textContent = 'Quiet days are on';
-          detail.textContent = 'No visits until ' + longDate(active.until);
+          detail.textContent = 'Through ' + longDate(active.until);
         } else if (upcoming) {
-          var who = upcoming.author && upcoming.author !== 'Unknown' ? upcoming.author : 'Someone';
+
           label.textContent = 'Quiet days ahead';
-          detail.textContent = who + "'s quiet days start " + longDate(upcoming.from);
+          detail.textContent = 'Starting ' + longDate(upcoming.from);
         } else {
           return;
         }
 
         banner.hidden = false;
-      })
-      .catch(function () {
-        // No API yet — leave the banner hidden.
-      });
+    }
   }
 
   /* ---------- Prefetch links on hover and on scroll-into-view ----------
@@ -63,6 +63,8 @@
   var prefetched = new Set();
 
   function prefetch(link) {
+    var network = window.navigator && window.navigator.connection;
+    if (network && (network.saveData || /2g$/.test(network.effectiveType))) return;
     var href = link.getAttribute('href');
     if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:')) return;
     if (prefetched.has(href)) return;
@@ -89,9 +91,59 @@
     });
   }
 
-  /* ---------- Pause hero animation while the tab is hidden ----------
-     The CSS rule is html.hero-paused .page-hub .hub-hero-*. */
-  document.addEventListener('visibilitychange', function () {
-    document.documentElement.classList.toggle('hero-paused', document.hidden);
-  });
+  var hero = document.getElementById('hero-calm');
+  var onScreen = true;
+  function syncHero() {
+    document.documentElement.classList.toggle('hero-paused', document.hidden || !onScreen);
+  }
+  document.addEventListener('visibilitychange', syncHero);
+  if (hero && window.IntersectionObserver) {
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      syncHero();
+    }).observe(hero);
+  }
+
+  var card = document.getElementById('wyrQuestion');
+  if (card) {
+    var panel = card.closest('[data-question-module]');
+    if (!panel) return;
+    function loadQuestion() {
+      var script = document.createElement('script');
+      script.type = 'module';
+      script.src = panel.dataset.questionModule;
+      document.head.appendChild(script);
+    }
+    if (window.IntersectionObserver) {
+      var questionObserver = new IntersectionObserver(function (entries) {
+        if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+        questionObserver.disconnect();
+        loadQuestion();
+      }, { rootMargin: '600px' });
+      questionObserver.observe(panel);
+    } else loadQuestion();
+  }
+})();
+
+(function () {
+  // Section headings are the source of truth. Keep jumps inside the app frame.
+  const nav = document.getElementById('hubNavigation');
+  if (!nav) return;
+  const shortLabels = new Map([
+    ['Plans & dates', 'Plans'], ['Care & quiet', 'Care'],
+    ['Mood & wins', 'Mood'], ['Hidden fun', 'Secrets']
+  ]);
+  for (const heading of document.querySelectorAll('.calm-wrap .calm-section-title')) {
+    const title = heading.textContent.trim();
+    const jump = document.createElement('button');
+    jump.type = 'button';
+    jump.textContent = heading.dataset.shortLabel || shortLabels.get(title) || title;
+    heading.tabIndex = -1;
+    jump.addEventListener('click', () => {
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    nav.append(jump);
+  }
+  nav.hidden = !nav.childElementCount;
 })();

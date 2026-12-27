@@ -1,42 +1,44 @@
-export async function onRequestGet(context) {
+import { json } from './_gallery-auth.js';
+
+const USERS = new Set(['Chloe', 'Alex']);
+const TYPES = new Map([
+  ['webp', 'image/webp'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
+  ['png', 'image/png'], ['gif', 'image/gif']
+]);
+
+function pictureUrl(user, ext, sha) {
+  return '/api/profile?' + new URLSearchParams({user, image:ext, v:sha || ''});
+}
+
+// Keep the repository credential and GitHub's short-lived download URLs on the server.
+export async function onRequestGet({request, env}) {
+  const params = new URL(request.url).searchParams;
+  const user = params.get('user');
+  const ext = params.get('image');
+  if (!USERS.has(user) || (ext !== null && !TYPES.has(ext))) return json({url:null}, 400);
+  if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return json({url:null}, 503);
+  const folder = 'https://api.github.com/repos/' + env.GITHUB_REPO + '/contents/data/profiles';
+  const ref = '?ref=' + encodeURIComponent(env.GITHUB_BRANCH || 'main');
+  const headers = {
+    Authorization: 'Bearer ' + env.GITHUB_TOKEN,
+    Accept: ext ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+    'User-Agent': 'cf-pages-profile'
+  };
   try {
-    const { request, env } = context;
-    const url = new URL(request.url);
-    const user = url.searchParams.get('user');
-    const repo = env.GITHUB_REPO;
-    const token = env.GITHUB_TOKEN;
-    const branch = env.GITHUB_BRANCH || 'main';
-
-    if (!repo || !user) {
-      return new Response(JSON.stringify({ url: null }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
-      });
+    const response = await fetch(folder + (ext ? '/' + user + '.' + ext : '') + ref, {headers});
+    if (!response.ok) return json({url:null}, response.status === 404 ? 404 : 502);
+    if (ext) return new Response(response.body, {headers:{
+      'Content-Type': TYPES.get(ext), 'Cache-Control':'private, no-store',
+      'X-Content-Type-Options':'nosniff', 'Cross-Origin-Resource-Policy':'same-origin'
+    }});
+    const files = await response.json();
+    for (const type of TYPES.keys()) {
+      const file = files.find(item => item.name === user + '.' + type);
+      if (file) return json({url:pictureUrl(user, type, file.sha)});
     }
-
-    const headers = {
-      'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'cf-pages-profile'
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    // Try common extensions in parallel. WebP first so a smaller generated
-    // .webp (see scripts/build.mjs) wins over the original PNG/JPEG.
-    const results = await Promise.all(['webp', 'jpg', 'jpeg', 'png', 'gif'].map(async ext => {
-      const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/profiles/${user}.${ext}?ref=${branch}`, { headers });
-      if (res.status !== 200) return null;
-      const json = await res.json();
-      return json?.download_url || null;
-    }));
-    const foundUrl = results.find(Boolean);
-    const cacheHeaders = { 'content-type': 'application/json', 'cache-control': 'public, s-maxage=300, stale-while-revalidate=60' };
-    if (foundUrl) return new Response(JSON.stringify({ url: foundUrl }), { status: 200, headers: cacheHeaders });
-    return new Response(JSON.stringify({ url: null }), { status: 200, headers: cacheHeaders });
-  } catch (e) {
-    return new Response(JSON.stringify({ url: null, error: e.message }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' }
-    });
+    return json({url:null});
+  } catch {
+    return json({error:'Could not load the profile picture.'}, 502);
   }
 }
 
@@ -47,13 +49,15 @@ export async function onRequestPost(context) {
     const file = formData.get('avatar');
     const user = formData.get('user');
 
-    if (!file || typeof file === 'string' || !user) {
+    if (!file || typeof file === 'string' || !USERS.has(user) || user !== context.data.account) {
       return new Response(JSON.stringify({ error: 'Missing file or user' }), {
         status: 400,
         headers: { 'content-type': 'application/json' }
       });
     }
 
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!TYPES.has(ext)) return json({ error: 'Choose a JPEG, PNG, WebP or GIF.' }, 400);
     const arrayBuffer = await file.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);
     let binary = '';
@@ -62,7 +66,6 @@ export async function onRequestPost(context) {
     }
     const content = btoa(binary);
 
-    const ext = file.name.split('.').pop() || 'jpg';
     const filename = `data/profiles/${user}.${ext}`;
 
     const repo = env.GITHUB_REPO;
@@ -126,7 +129,7 @@ export async function onRequestPost(context) {
       });
     }
 
-    return new Response(JSON.stringify({ ok: true, url: json.content?.download_url }), {
+    return new Response(JSON.stringify({ ok: true, url: pictureUrl(user, ext, json.content?.sha) }), {
       status: 200,
       headers: { 'content-type': 'application/json' }
     });

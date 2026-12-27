@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d2c44">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Alex &amp; Chloe">
-  <script src="assets/js/site-shell-guard.js?v=2"></script>
+  <script src="assets/js/site-shell-guard.js?v=4"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gallery</title>
@@ -180,7 +180,7 @@
     #googlePhotosStatus[data-tone="error"] { color: #b3261e; }
     #googlePhotosStatus[data-tone="success"] { color: #1c7a4a; }
   </style>
-  <link rel="stylesheet" href="assets/css/site-bundle.css?v=7" data-site-polish="true" data-site-theme="true">
+  <link rel="stylesheet" href="assets/css/site-bundle.css?v=8" data-site-polish="true" data-site-theme="true">
   <link rel="stylesheet" href="assets/css/gallery-media.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -1083,7 +1083,7 @@
   </style>
   
 </head>
-<body>
+<body class="universe-page" data-chapter="gallery">
   <div class="top-bar">
     <a class="button" href="index.html">← Back to hub</a>
   </div>
@@ -1122,7 +1122,7 @@
       </div>
       <div class="folder-tools">
         <div id="folderCheckboxes" style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;"></div>
-        <input id="newFolderInput" placeholder="New folder name" style="padding:10px 14px; border-radius:10px; border:1px solid #b9dcf5;">
+        <input id="newFolderInput" placeholder="New folder name" style="padding:10px 14px; border-radius:10px; border:1px solid #b9dcf5;" aria-label="New folder name">
         <button class="button" id="createFolderBtn" type="button">＋ Add folder</button>
       </div>
       <form id="uploadForm">
@@ -1176,12 +1176,12 @@
       </div>
     </div>
   </div>
-  <script type="module" src="assets/js/gallery.js?v=14"></script>
+  <script type="module" src="assets/js/gallery.js?v=15"></script>
   <script src="assets/js/avatar.js?v=8"></script>
   <script defer src="assets/js/dialog.js?v=2"></script>
 
   <script src="assets/js/gallery-videos.js?v=1"></script>
-  <script type="module" src="assets/js/back-to-top.js?v=1"></script>
+  <script type="module" src="assets/js/back-to-top.js?v=2"></script>
   <script defer src="assets/js/stickers-overlay.js?v=4"></script>
 </body>
 </html>

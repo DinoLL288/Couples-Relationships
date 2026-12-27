@@ -23,6 +23,6 @@ test('hub hero shows Alex and Chloe banner photo', () => {
 test('banner image is precached and the bundle version matches the pages', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes("'/assets/images/alex-chloe-banner.jpg?v=1'"), 'precache is missing the banner image');
-  assert.ok(sw.includes("'/assets/css/site-bundle.css?v=7'"), 'precache still points at the old bundle');
-  assert.ok(read('index.html').includes('site-bundle.css?v=7'), 'index still loads the old bundle');
+  assert.ok(sw.includes("'/assets/css/site-bundle.css?v=8'"), 'precache still points at the old bundle');
+  assert.ok(read('index.html').includes('site-bundle.css?v=8'), 'index still loads the old bundle');
 });

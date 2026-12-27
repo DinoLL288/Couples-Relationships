@@ -1163,6 +1163,38 @@ const lightboxVideo = document.getElementById('lightboxVideo');
 const lightboxPfp = document.getElementById('lightboxPfp');
 const lightboxName = document.getElementById('lightboxName');
 
+// Keep only the two neighbours of the current photo in memory.
+const neighbours = new Map();
+const viewerProfiles = new Map();
+let viewerRevision = 0;
+let warmTimer;
+
+function warmNeighbours() {
+  const network = navigator.connection;
+  if (document.hidden || network?.saveData || /2g$/.test(network?.effectiveType)) {
+    neighbours.clear();
+    return;
+  }
+  const urls = new Set();
+  const count = visiblePhotos.length;
+  for (const delta of [1, -1]) {
+    if (count < 2) break;
+    const item = visiblePhotos[(currentIndex + count + delta) % count];
+    const url = item.fullUrl || item.url;
+    if (item.type !== 'video' && url && url !== lightboxImg.getAttribute('src')) urls.add(url);
+  }
+  for (const url of neighbours.keys()) if (!urls.has(url)) neighbours.delete(url);
+  for (const url of urls) {
+    if (neighbours.has(url)) continue;
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.decoding = 'async';
+    image.src = url;
+    neighbours.set(url, image);
+    image.decode?.().catch(() => {});
+  }
+}
+
 function showLightboxPhoto() {
   if (!visiblePhotos.length) return;
   const photo = visiblePhotos[currentIndex];
@@ -1182,10 +1214,20 @@ function showLightboxPhoto() {
   const album = itemAlbum(photo);
   lightboxName.textContent = `${by} · ${albumName(album)}${date ? ` · ${date.toLocaleDateString('en-AU', { dateStyle: 'medium', timeZone: 'Australia/Perth' })}` : ''}${isVideo ? ` · ${photo.title || 'Our video'}` : ''}`;
   lightboxPfp.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(by) + '&background=e8f6ff&color=2873a6&size=128';
-  fetch('/api/profile?user=' + encodeURIComponent(by))
-    .then(response => response.json())
-    .then(profile => { if (profile.url) lightboxPfp.src = profile.url; })
-    .catch(() => {});
+  const revision = ++viewerRevision;
+  if (!viewerProfiles.has(by)) {
+    const pending = fetch('/api/profile?user=' + encodeURIComponent(by))
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
+    viewerProfiles.set(by, pending);
+  }
+  viewerProfiles.get(by).then(profile => {
+    if (revision !== viewerRevision) return;
+    if (profile?.url) lightboxPfp.src = profile.url;
+    if (!profile) viewerProfiles.delete(by);
+  });
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(warmNeighbours, 140);
   lightbox.classList.add('active');
 }
 
@@ -1205,6 +1247,10 @@ document.getElementById('photoPrev').addEventListener('click', () => movePhoto(-
 document.getElementById('photoNext').addEventListener('click', () => movePhoto(1));
 
 function closeLightbox() {
+  ++viewerRevision;
+  clearTimeout(warmTimer);
+  neighbours.clear();
+  viewerProfiles.clear();
   lightbox.classList.remove('active');
   lightboxVideo.removeAttribute('src');
 }

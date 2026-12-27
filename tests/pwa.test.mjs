@@ -293,3 +293,45 @@ test('install precaches the app shell assets without one failure killing it', as
   assert.ok(cache.store.has('/offline.html'), 'offline page was not precached');
   assert.ok(!cache.store.has('/assets/js/gallery-videos.js?v=1'), 'failed asset was cached');
 });
+
+test('offline install queues at most four downloads and completes the list', async () => {
+  let active = 0, peak = 0;
+  const urls = [];
+  const h = loadServiceWorker(async url => {
+    urls.push(url);
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setImmediate(resolve));
+    active--;
+    return new FakeResponse();
+  });
+  let done;
+  h.listeners.install[0]({ waitUntil(p) { done = p; } });
+  await done;
+  assert.equal(peak, 4);
+  assert.deepEqual(urls, Array.from(h.sandbox.PRECACHE_ASSETS));
+});
+
+test('only recent versioned scripts and styles skip background fetch on normal visits', async () => {
+  for (const [path, age, mode, expected] of [
+    ['js/main.js?v=2', 10000, 'default', 0],
+    ['css/main.css?v=6', 10000, 'default', 0],
+    ['js/main.js?v=2', 301000, 'default', 1],
+    ['js/main.js?v=2', 10000, 'reload', 1],
+    ['js/main.js', 10000, 'default', 1],
+    ['js/main.js?v=2', NaN, 'default', 1],
+    ['js/main.js?v=2', -60000, 'default', 1],
+    ['images/pic.jpg?v=1', 10000, 'default', 1]
+  ]) {
+    let calls = 0;
+    const h = loadServiceWorker(async () => { calls++; return new FakeResponse('new'); });
+    const url = 'https://couples-relationships.pages.dev/assets/' + path;
+    const hit = new FakeResponse('cached');
+    hit.headers.get = key => key === 'date' ? new Date(Date.now() - age).toUTCString() : '';
+    const cache = await h.sandbox.caches.open(swCacheName);
+    await cache.put(url, hit);
+    const res = await dispatchFetch(h, { ...makeRequest(url), cache: mode });
+    assert.equal(res.body, 'cached');
+    assert.equal(calls, expected, path);
+  }
+});
+

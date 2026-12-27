@@ -31,7 +31,7 @@ Naming rule: the page, script and endpoint share one name (`date-ratings`, `date
 
 Do not add the new page or its script to the service worker precache list (`sw.js`). That list is shell assets only — the hub, the shell scripts and the shared stylesheet. Feature pages and scripts are fetched on demand.
 
-Version queries are load-bearing: shared scripts are loaded with `?v=N` (for example `site-shell-guard.js?v=2`). When you change a shared script, bump its number everywhere it is loaded, and keep the `sw.js` precache queries in sync, or one side keeps serving the old file.
+Version queries are load-bearing: shared scripts are loaded with `?v=N` (for example `site-shell-guard.js?v=4`). When you change a shared script, bump its number everywhere it is loaded, and keep the `sw.js` precache queries in sync, or one side keeps serving the old file.
 
 ---
 
@@ -171,3 +171,21 @@ Add a matching row for the `date-ratings` script.
 - [ ] Tested on the branch preview with a copy of real data; fixtures recorded
 - [ ] Claude review: before calling the feature done, have Claude check it over (fresh chat on the bot account, code pasted as text) and fix what it finds
 - [ ] Page weight no worse
+
+### Homepage navigation and pins
+
+Add a normal .calm-row link with a .calm-title inside .calm-wrap in index.html. The link URL is its saved pin key. Give links that share a URL distinct, stable data-pin-id values. Keep pin controls outside the link and let hub-pins.js create them.
+
+For a new group, use a .calm-section with an h2.calm-section-title inside .calm-wrap. hub-shell.js builds shortcuts from those headings. Use data-short-label on the heading if the name is long. Keep #pinnedSection outside .calm-wrap so it appears above the daily cards. Homepage styling lives in assets/css/theme.css. Regenerate site-bundle.css after editing the theme.
+
+### Matching the inner pages
+
+Add the universe-page class to the body and use a header.hero with an eyebrow, h1 and short description. Place it inside main.screen when the screen already reserves top spacing, or above main for a full-width heading. The shared rules live at the end of assets/css/site-polish.css. Keep special cases scoped to the page and regenerate site-bundle.css using the order in its header.
+
+### Making a feature easy to find
+
+- **Search.** A titled hub row appears in Find a page automatically. The catalogue in `assets/js/hub-guide.js` reads the link title, description and URL. It does not read notes, photos, chat or form data. For a secondary destination with no main row, add a relative page key, title, icon and description to `extraPages`. Add ordinary search terms to `aliases` when the page has a playful name.
+- **Just us.** Each entry in `ideas` has a page key, a short title and a prompt. Use the page key without the HTML extension. The suggestion should fit the time and mood. A suggestion opens a page and never sends or saves anything automatically.
+- **Pinning.** Avoid changing existing keys. Arrange and Undo keep the original section order intact. The arrows are created on demand for pinned rows.
+- **Calm view.** The `data-calm-view` attribute is a device preference for decorative effects. Keep it independent of the shared `data-quiet-days` signal. Leave essential actions accessible in both modes.
+- **Release checks.** Run `npm test` and try Find a page, Just us, pin reordering and the calendar with keyboard and touch. Check large text, reduced motion and the purple theme. When precached files change, update the service worker cache version and the release checks together.

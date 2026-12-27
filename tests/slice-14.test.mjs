@@ -16,16 +16,18 @@ import { fileURLToPath } from 'node:url';
 // and one script: 59 pages, 66 scripts. Working on (2026-12-20, ported
 // 2026-12-22) added one page and one script: 60 pages, 67 scripts.
 // love.html and original-heart.html were removed 2026-12-22 at Luke's
-// say-so: 58 pages, 67 scripts.
+// say-so: 58 pages, 67 scripts. Sweet dreams, date bingo, photo hunt
+// and love coupons (ported 2026-12-27) add four pages and four scripts:
+// 62 pages, 71 scripts. The hub guide adds one script, for 72.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const list = (dir) => fs.readdirSync(path.join(root, dir));
 
-test('all 58 pages exist, one per route', () => {
+test('all 62 pages exist, one per route', () => {
   const pages = list('.').filter((f) => f.endsWith('.html')
     && f !== 'googledb8f094e7c8fd3fa.html').sort();
-  assert.equal(pages.length, 58, `expected 58 pages, found ${pages.length}: ${pages.join(', ')}`);
+  assert.equal(pages.length, 62, `expected 62 pages, found ${pages.length}: ${pages.join(', ')}`);
   for (const page of pages) {
     assert.ok(fs.existsSync(path.join(root, page)), `${page} is missing`);
   }
@@ -75,7 +77,7 @@ test('deliberately dropped scripts stay dropped', () => {
 
 test('every script on disk is used somewhere', () => {
   const scripts = list('assets/js').filter((f) => f.endsWith('.js')).sort();
-  assert.equal(scripts.length, 67, `expected 67 scripts, found ${scripts.length}`);
+  assert.equal(scripts.length, 72, `expected 72 scripts, found ${scripts.length}`);
   const pages = list('.').filter((f) => f.endsWith('.html'))
     .map((f) => read(f)).join('\n');
   const js = scripts.map((f) => read(path.join('assets/js', f))).join('\n');
@@ -130,7 +132,7 @@ test('bathroom 10-minute added-later fix is on this branch’s worker copy', () 
     'worker should define bathroomAddedLater');
   assert.ok(worker.includes('bathroomAddedLater(startAt)'),
     'worker should apply it to session starts');
-  assert.ok(worker.includes('bathroomAddedLater(returnAt)'),
+  assert.ok(worker.includes('bathroomAddedLater(effectiveReturnAt)'),
     'worker should apply it to session returns');
   assert.ok(worker.includes('bathroomAddedLater(at)'),
     'worker should apply it to single events');
@@ -145,6 +147,6 @@ test('bathroom 10-minute added-later fix is on this branch’s worker copy', () 
 
 test('service worker cache is v47 and the sweep changed no precached file', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v51'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v52'"),
     'service worker cache is v48');
 });
