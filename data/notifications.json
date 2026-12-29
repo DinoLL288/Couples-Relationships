@@ -35,6 +35,18 @@
       "createdAt": "2026-12-22T15:46:52.151Z",
       "read": true,
       "readAt": "2026-12-22T15:47:14.658Z"
+    },
+    {
+      "id": "eabebe3d-1254-4259-a8a2-eddc6f4397ec",
+      "kind": "hug",
+      "from": "Alex",
+      "to": "Chloe",
+      "title": "Alex sent you a hug 🤗",
+      "body": "Tap to open hugs and hug them back.",
+      "link": "hugs.html",
+      "createdAt": "2026-12-29T09:51:44.483Z",
+      "read": false,
+      "readAt": null
     }
   ]
 }
