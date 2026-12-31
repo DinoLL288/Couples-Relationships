@@ -1,5 +1,5 @@
 const SESSION_COOKIE = 'gallery_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 function base64UrlEncode(bytes) {
   let binary = '';

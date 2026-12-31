@@ -40,6 +40,18 @@ function validVault(overrides = {}) {
   return { version: 1, kdf: 'PBKDF2-SHA256', iterations: 310000, salt: 'A'.repeat(22), iv: 'B'.repeat(16), ciphertext: 'C'.repeat(120), ...overrides };
 }
 
+test('gallery sessions last 30 days, not 7', async () => {
+  const before = Math.floor(Date.now() / 1000);
+  const token = await issueSession('Alex', sessionSecret);
+  const [payload] = token.split('.');
+  const session = JSON.parse(Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  assert.equal(session.sub, 'Alex');
+  assert.ok(session.iat >= before && session.iat <= before + 5, 'issued now');
+  assert.equal(session.exp - session.iat, 60 * 60 * 24 * 30, 'session lasts 30 days');
+  const { cookieHeader } = await import('../functions/api/_gallery-auth.js');
+  assert.match(cookieHeader(new Request('https://chloe-and-alex.pages.dev/api/auth/login'), token), /Max-Age=2592000/, 'cookie lasts 30 days');
+});
+
 test('gallery sessions reject missing, modified, and unknown-user tokens', async () => {
   const noSession = new Request('https://couples-relationships.pages.dev/api/gallery');
   assert.equal(await getGalleryUser(noSession, { GALLERY_SESSION_SECRET: sessionSecret }), null);
