@@ -1,5 +1,8 @@
 const SESSION_COOKIE = 'gallery_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+// A year: browsers cap a cookie at about 400 days, so a year is the
+// longest a sign-in can actually stick. Sessions already issued keep
+// the expiry they were issued with.
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 365;
 
 function base64UrlEncode(bytes) {
   let binary = '';

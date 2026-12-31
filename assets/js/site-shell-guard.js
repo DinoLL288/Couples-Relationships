@@ -207,15 +207,15 @@
     const request = ++revision;
     try {
       const response = await fetch('/api/apart',{cache:'no-store'});
-      if (response.status === 401 && !window.__chloePreviewBypass) {
+      if (response.status === 401 && !window.__couplesPreviewBypass) {
         const showSessionLink = () => {
           if (document.getElementById('sessionLogin') || !localStorage.getItem('charlotte-user')) return;
           const link = document.createElement('a');
           link.id = 'sessionLogin';
           link.href = '/login?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
           link.target = '_top';
-          link.textContent = 'Sign in again to sync shared pages';
-          link.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483646;background:#163854;color:white;font:600 14px/1.4 system-ui;padding:12px 18px;border-radius:22px;text-align:center;width:max-content;max-width:75vw';
+          link.textContent = '⚠ Your sign-in expired — tap here to sign in again';
+          link.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483646;display:block;background:#b3261e;color:white;font:700 17px/1.4 system-ui;padding:16px 18px;text-align:center;text-decoration:underline;box-shadow:0 4px 18px #0009';
           document.body.append(link);
         };
         if (document.body) showSessionLink(); else document.addEventListener('DOMContentLoaded', showSessionLink, {once:true});

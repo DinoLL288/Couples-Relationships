@@ -144,7 +144,7 @@ test('bumped Slice 10 scripts are wired in their pages', () => {
 
 test('service worker cache was bumped and still precaches journey.js', () => {
   const sw = read('sw.js');
-  assert.ok(sw.includes("CACHE_NAME = 'couples-v52'"),
+  assert.ok(sw.includes("CACHE_NAME = 'couples-v53'"),
     'service worker cache should be v47 (precached journey.js changed)');
   assert.ok(sw.includes("'/assets/js/journey.js'"),
     'precache should keep the unversioned journey.js entry');

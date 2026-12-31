@@ -9,6 +9,13 @@
   const password = document.getElementById('password');
   const error = document.getElementById('error');
 
+  // Sent here with ?expired=1 when a page bounced us for an expired
+  // sign-in (the gallery does this): say so plainly, so it never
+  // looks like a random login page.
+  if (new URLSearchParams(location.search).get('expired') === '1') {
+    document.getElementById('expiredNotice').hidden = false;
+  }
+
   // Only a same-site relative path is accepted as a redirect. Absolute URLs,
   // protocol-relative URLs, backslashes and control characters are rejected,
   // so ?next=//evil.com and ?next=/\evil.com both land on the hub.

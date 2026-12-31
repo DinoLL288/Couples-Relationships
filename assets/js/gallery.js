@@ -829,7 +829,7 @@ async function loadLibrary() {
         throw new Error('Our photos are not available on this preview — the preview has no login configured.');
       }
       localStorage.removeItem('charlotte-user');
-      location.href = 'login.html';
+      location.href = 'login.html?expired=1';
       return;
     }
     if (!response.ok) throw new Error(result.error || 'Could not load our photos.');
@@ -1276,7 +1276,7 @@ fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' }).th
       return;
     }
     localStorage.removeItem('charlotte-user');
-    location.href = 'login.html';
+    location.href = 'login.html?expired=1';
     return;
   }
   user = session.user;

@@ -9,7 +9,7 @@
 // Cache version: bump CACHE_NAME whenever the precache list changes,
 // so every browser installs the new set instead of serving the old one.
 
-var CACHE_NAME = 'couples-v52';
+var CACHE_NAME = 'couples-v53';
 var OFFLINE_URL = '/offline.html';
 
 // Static assets to precache — keep in sync with what pages actually
@@ -36,12 +36,12 @@ var PRECACHE_ASSETS = [
   '/assets/js/hub-guide.js?v=1',
   '/assets/js/hub-pins.js?v=5',
   '/assets/js/back-to-top.js?v=2',
-  '/assets/js/login.js?v=1',
+  '/assets/js/login.js?v=2',
   '/assets/js/settings.js?v=1',
   '/assets/js/last-known.js?v=3',
   '/assets/js/dialog.js',
   '/assets/js/site-shell.js?v=16',
-  '/assets/js/site-shell-guard.js?v=4',
+  '/assets/js/site-shell-guard.js?v=5',
   '/assets/js/site-frame.js?v=2',
   '/assets/js/site-theme.js?v=4',
   '/assets/js/site-reminders.js?v=2',
@@ -51,7 +51,7 @@ var PRECACHE_ASSETS = [
   '/assets/js/journey.js',
   '/assets/js/secrets.js',
   '/assets/js/special-dates.js',
-  '/assets/js/gallery.js?v=15',
+  '/assets/js/gallery.js?v=16',
   '/assets/js/gallery-load.js?v=7',
   '/assets/js/photo-stickers.js?v=4',
   '/assets/js/google-photos.js?v=2',
